@@ -21,6 +21,19 @@ pub struct Event {
     pub pool_id: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
+    #[serde(default)]
+    pub cost_category: Option<CostCategory>,
+}
+
+/// Cost classification used for expense attribution.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CostCategory {
+    ExchangeFee,
+    NetworkFee,
+    Slippage,
+    ExecutionCost,
+    Other,
 }
 
 /// Economic classification of an event.
@@ -64,6 +77,7 @@ pub struct Attribution {
     pub pool_id: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
+    pub cost_category: Option<CostCategory>,
 }
 
 /// Calculated economics for one operation in one currency.
@@ -105,6 +119,17 @@ pub struct AnalysisReport {
     pub operation_count: usize,
     pub operations: Vec<OperationReport>,
     pub currencies: Vec<CurrencySummary>,
+    pub cost_categories: Vec<CostCategorySummary>,
+}
+
+/// Cost totals by currency and expense category.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CostCategorySummary {
+    pub currency: String,
+    pub category: CostCategory,
+    pub attributed_cost_minor: i64,
+    pub event_count: usize,
+    pub operation_count: usize,
 }
 
 /// Input validation, allocation, or arithmetic failure.
@@ -122,6 +147,8 @@ pub enum CostGraphError {
     RevenueMustBeDirect(String),
     #[error("event {0} has an invalid currency code")]
     InvalidCurrency(String),
+    #[error("revenue event {0} cannot have a cost category")]
+    RevenueHasCostCategory(String),
     #[error("allocation rule has an empty pool ID")]
     EmptyPoolId,
     #[error("duplicate allocation rule for pool {0}")]
@@ -206,6 +233,10 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
             return Err(CostGraphError::InvalidCurrency(event.id.clone()));
         }
 
+        if event.kind == EventKind::Revenue && event.cost_category.is_some() {
+            return Err(CostGraphError::RevenueHasCostCategory(event.id.clone()));
+        }
+
         match (&event.operation_id, &event.pool_id) {
             (Some(operation_id), None) if !operation_id.is_empty() => {
                 let entry = totals
@@ -230,6 +261,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                         attributed_amount_minor: event.amount_minor,
                         pool_id: None,
                         description: event.description.clone(),
+                        cost_category: event.cost_category,
                     });
             }
             (None, Some(pool_id)) if !pool_id.is_empty() && event.kind == EventKind::Cost => {
@@ -268,6 +300,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                         attributed_amount_minor: amount,
                         pool_id: Some(pool_id.clone()),
                         description: event.description.clone(),
+                        cost_category: event.cost_category,
                     });
             }
         }
@@ -353,12 +386,39 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
         });
     }
 
+    let mut category_totals: BTreeMap<(String, CostCategory), (i64, BTreeSet<String>, BTreeSet<String>)> = BTreeMap::new();
+    for operation in &operations {
+        for attribution in &operation.attributions {
+            if attribution.kind != EventKind::Cost {
+                continue;
+            }
+            let category = attribution.cost_category.unwrap_or(CostCategory::Other);
+            let entry = category_totals
+                .entry((operation.currency.clone(), category))
+                .or_insert_with(|| (0, BTreeSet::new(), BTreeSet::new()));
+            entry.0 = checked_add(entry.0, attribution.attributed_amount_minor, "category cost")?;
+            entry.1.insert(attribution.event_id.clone());
+            entry.2.insert(operation.operation_id.clone());
+        }
+    }
+    let cost_categories = category_totals
+        .into_iter()
+        .map(|((currency, category), (attributed_cost_minor, events, operations))| CostCategorySummary {
+            currency,
+            category,
+            attributed_cost_minor,
+            event_count: events.len(),
+            operation_count: operations.len(),
+        })
+        .collect();
+
     Ok(AnalysisReport {
         schema_version: 1,
         event_count: input.events.len(),
         operation_count: operations.len(),
         operations,
         currencies,
+        cost_categories,
     })
 }
 
