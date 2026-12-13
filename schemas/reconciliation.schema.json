@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/vantacorehq/costgraph/main/schemas/reconciliation.schema.json",
+  "title": "COSTGRAPH event reconciliation report",
+  "type": "object",
+  "required": ["schema_version", "matched_event_count", "missing_events", "unexpected_events", "changed_events"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "matched_event_count": { "type": "integer", "minimum": 0 },
+    "missing_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["expected"],
+        "properties": { "expected": { "$ref": "#/$defs/event" } },
+        "additionalProperties": false
+      }
+    },
+    "unexpected_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["actual"],
+        "properties": { "actual": { "$ref": "#/$defs/event" } },
+        "additionalProperties": false
+      }
+    },
+    "changed_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["expected", "actual"],
+        "properties": {
+          "expected": { "$ref": "#/$defs/event" },
+          "actual": { "$ref": "#/$defs/event" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "required": ["id", "kind", "amount_minor", "currency", "operation_id", "pool_id", "description"],
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "type": "string", "enum": ["revenue", "cost"] },
+        "amount_minor": { "type": "integer", "minimum": 1 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "operation_id": { "type": ["string", "null"] },
+        "pool_id": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
