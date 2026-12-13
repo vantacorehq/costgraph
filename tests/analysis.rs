@@ -1,4 +1,6 @@
-use costgraph::{analyze, reconcile_events, AllocationRule, AllocationWeight, AnalysisInput, Event, EventKind};
+use costgraph::{
+    analyze, reconcile_events, AllocationRule, AllocationWeight, AnalysisInput, Event, EventKind,
+};
 
 fn event(
     id: &str,
@@ -278,8 +280,10 @@ fn reconciliation_rejects_invalid_ledgers() {
         allocations: vec![],
     };
     let invalid = AnalysisInput {
-        events: vec![event("duplicate", EventKind::Revenue, 100, Some("A"), None),
-                     event("duplicate", EventKind::Revenue, 200, Some("A"), None)],
+        events: vec![
+            event("duplicate", EventKind::Revenue, 100, Some("A"), None),
+            event("duplicate", EventKind::Revenue, 200, Some("A"), None),
+        ],
         allocations: vec![],
     };
     assert!(reconcile_events(&valid, &invalid).is_err());
