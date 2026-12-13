@@ -614,6 +614,46 @@ mod unit_tests {
     }
 
     #[test]
+    fn cost_categories_roll_up_direct_and_allocated_expenses() {
+        let input: AnalysisInput = serde_json::from_str(
+            r#"{
+                "events": [
+                    {"id":"rev-a","kind":"revenue","amount_minor":10000,"currency":"USD","operation_id":"A"},
+                    {"id":"fee-a","kind":"cost","amount_minor":300,"currency":"USD","operation_id":"A","cost_category":"exchange_fee"},
+                    {"id":"shared-gas","kind":"cost","amount_minor":101,"currency":"USD","pool_id":"gas","cost_category":"network_fee"}
+                ],
+                "allocations": [
+                    {"pool_id":"gas","weights":[{"operation_id":"A","weight":1},{"operation_id":"B","weight":1}]}
+                ]
+            }"#,
+        )
+        .unwrap();
+
+        let report = analyze(&input).unwrap();
+        assert_eq!(report.cost_categories.len(), 2);
+        assert_eq!(report.cost_categories[0].category, CostCategory::ExchangeFee);
+        assert_eq!(report.cost_categories[0].attributed_cost_minor, 300);
+        assert_eq!(report.cost_categories[0].event_count, 1);
+        assert_eq!(report.cost_categories[0].operation_count, 1);
+        assert_eq!(report.cost_categories[1].category, CostCategory::NetworkFee);
+        assert_eq!(report.cost_categories[1].attributed_cost_minor, 101);
+        assert_eq!(report.cost_categories[1].event_count, 1);
+        assert_eq!(report.cost_categories[1].operation_count, 2);
+    }
+
+    #[test]
+    fn revenue_cannot_be_assigned_a_cost_category() {
+        let input: AnalysisInput = serde_json::from_str(
+            r#"{"events":[{"id":"rev","kind":"revenue","amount_minor":100,"currency":"USD","operation_id":"A","cost_category":"slippage"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            analyze(&input),
+            Err(CostGraphError::RevenueHasCostCategory("rev".into()))
+        );
+    }
+
+    #[test]
     fn allocation_is_independent_of_input_order() {
         let a = AllocationWeight {
             operation_id: "a".into(),
