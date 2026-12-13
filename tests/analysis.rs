@@ -30,14 +30,8 @@ fn attributes_direct_and_shared_costs_exactly() {
         allocations: vec![AllocationRule {
             pool_id: "overhead".into(),
             weights: vec![
-                AllocationWeight {
-                    operation_id: "A".into(),
-                    weight: 1,
-                },
-                AllocationWeight {
-                    operation_id: "B".into(),
-                    weight: 1,
-                },
+                AllocationWeight { operation_id: "A".into(), weight: 1 },
+                AllocationWeight { operation_id: "B".into(), weight: 1 },
             ],
         }],
     };
@@ -51,11 +45,7 @@ fn attributes_direct_and_shared_costs_exactly() {
     assert_eq!(report.operations[1].allocated_cost_minor, 500);
     assert_eq!(report.operations[1].net_minor, 7_500);
     assert_eq!(
-        report
-            .operations
-            .iter()
-            .map(|item| item.allocated_cost_minor)
-            .sum::<i64>(),
+        report.operations.iter().map(|item| item.allocated_cost_minor).sum::<i64>(),
         1_001
     );
 }
