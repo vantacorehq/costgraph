@@ -362,6 +362,95 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
     })
 }
 
+/// A source event present in the expected ledger but absent from the actual ledger.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MissingEvent {
+    pub expected: Event,
+}
+
+/// A source event present in the actual ledger but absent from the expected ledger.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnexpectedEvent {
+    pub actual: Event,
+}
+
+/// A source event whose stable ID exists in both ledgers but whose data differs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChangedEvent {
+    pub expected: Event,
+    pub actual: Event,
+}
+
+/// Deterministic event-level reconciliation between two valid ledgers.
+/// Allocation rules are deliberately outside this event comparison.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReconciliationReport {
+    pub schema_version: u32,
+    pub matched_event_count: usize,
+    pub missing_events: Vec<MissingEvent>,
+    pub unexpected_events: Vec<UnexpectedEvent>,
+    pub changed_events: Vec<ChangedEvent>,
+}
+
+/// Compare source events by stable event ID. Both inputs are fully validated
+/// by the analysis engine before comparison. Results are sorted by event ID.
+pub fn reconcile_events(
+    expected: &AnalysisInput,
+    actual: &AnalysisInput,
+) -> Result<ReconciliationReport, CostGraphError> {
+    analyze(expected)?;
+    analyze(actual)?;
+
+    let expected_by_id: BTreeMap<&str, &Event> = expected
+        .events
+        .iter()
+        .map(|event| (event.id.as_str(), event))
+        .collect();
+    let actual_by_id: BTreeMap<&str, &Event> = actual
+        .events
+        .iter()
+        .map(|event| (event.id.as_str(), event))
+        .collect();
+
+    let mut missing_events = Vec::new();
+    let mut unexpected_events = Vec::new();
+    let mut changed_events = Vec::new();
+    let mut matched_event_count = 0_usize;
+
+    for (event_id, expected_event) in &expected_by_id {
+        match actual_by_id.get(event_id) {
+            None => missing_events.push(MissingEvent {
+                expected: (*expected_event).clone(),
+            }),
+            Some(actual_event) if *actual_event == *expected_event => {
+                matched_event_count = matched_event_count
+                    .checked_add(1)
+                    .ok_or(CostGraphError::Overflow("matched event count"))?;
+            }
+            Some(actual_event) => changed_events.push(ChangedEvent {
+                expected: (*expected_event).clone(),
+                actual: (*actual_event).clone(),
+            }),
+        }
+    }
+
+    for (event_id, actual_event) in &actual_by_id {
+        if !expected_by_id.contains_key(event_id) {
+            unexpected_events.push(UnexpectedEvent {
+                actual: (*actual_event).clone(),
+            });
+        }
+    }
+
+    Ok(ReconciliationReport {
+        schema_version: 1,
+        matched_event_count,
+        missing_events,
+        unexpected_events,
+        changed_events,
+    })
+}
+
 /// Calculate a ratio in basis points using a wide intermediate. A zero
 /// denominator is represented as None rather than a fabricated percentage.
 fn ratio_bps(numerator: i64, denominator: i64) -> Result<Option<i64>, CostGraphError> {
