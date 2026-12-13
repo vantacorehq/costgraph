@@ -48,6 +48,7 @@ Each event has:
 - `kind`: `revenue` or `cost`.
 - `amount_minor`: positive integer amount in the currency's minor unit.
 - `currency`: three uppercase ASCII letters.
+- `cost_category`: optional cost classification: `exchange_fee`, `network_fee`, `slippage`, `execution_cost`, or `other`. It is valid only for cost events; omitted categories are grouped under `other`.
 - `operation_id`: direct attribution target, or
 - `pool_id`: shared-cost pool.
 
@@ -66,7 +67,7 @@ Each operation/currency pair includes:
 - `total_cost_minor`
 - `net_minor`
 
-Every operation also includes an `attributions` list. Each line identifies its source event, original amount, attributed amount, event kind, optional shared pool, and source description. Attribution lines are sorted by event ID, so a caller can trace each reported total back to its input records.
+Every operation also includes an `attributions` list. Each line identifies its source event, original amount, attributed amount, event kind, optional shared pool, source description, and cost category. Attribution lines are sorted by event ID, so a caller can trace each reported total back to its input records.
 
 Each operation also reports `net_margin_bps` and `cost_to_revenue_bps`. These are integer basis-point ratios calculated with a wide intermediate; both are `null` when revenue is zero.
 
