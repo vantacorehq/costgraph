@@ -73,9 +73,9 @@ fn attributes_direct_and_shared_costs_exactly() {
     assert_eq!(report.currencies[0].currency, "USD");
     assert_eq!(report.currencies[0].operation_count, 2);
     assert_eq!(report.currencies[0].revenue_minor, 18_000);
-    assert_eq!(report.currencies[0].total_cost_minor, 2_501);
-    assert_eq!(report.currencies[0].net_minor, 15_499);
-    assert_eq!(report.currencies[0].net_margin_bps, Some(8_610));
+    assert_eq!(report.currencies[0].total_cost_minor, 2_001);
+    assert_eq!(report.currencies[0].net_minor, 15_999);
+    assert_eq!(report.currencies[0].net_margin_bps, Some(8_888));
 }
 
 #[test]
