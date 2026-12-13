@@ -14,6 +14,7 @@ COSTGRAPH turns financial and operational events into explainable operation-leve
 - Rejects duplicate event IDs, ambiguous targets, invalid currencies, missing rules, and arithmetic overflow.
 - Produces stable, sorted JSON reports.
 - Reconciles two valid ledgers by stable event ID, identifying missing, unexpected, and changed source events.
+- Classifies expenses as exchange fees, network fees, slippage, execution costs, or other, with per-currency attributed-cost rollups.
 
 ## Quick start
 
@@ -68,6 +69,8 @@ Each operation/currency pair includes:
 Every operation also includes an `attributions` list. Each line identifies its source event, original amount, attributed amount, event kind, optional shared pool, and source description. Attribution lines are sorted by event ID, so a caller can trace each reported total back to its input records.
 
 Each operation also reports `net_margin_bps` and `cost_to_revenue_bps`. These are integer basis-point ratios calculated with a wide intermediate; both are `null` when revenue is zero.
+
+The report includes a `cost_categories` rollup alongside operation-level and currency results. It reports attributed expense amounts per currency and category, counting each source event once and each affected operation once. Shared costs are included at their allocated amounts, so category totals reconcile to attributed cost totals. Unclassified expenses are grouped under `other`.
 
 The report includes a `currencies` rollup alongside operation-level results. Each currency summary consolidates revenue, direct costs, allocated costs, total costs, net result, operation count, and profitability ratios. Currency totals are calculated independently and are never combined across currencies.
 
