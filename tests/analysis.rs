@@ -1,0 +1,98 @@
+use costgraph::{analyze, AllocationRule, AllocationWeight, AnalysisInput, Event, EventKind};
+
+fn event(
+    id: &str,
+    kind: EventKind,
+    amount_minor: i64,
+    operation_id: Option<&str>,
+    pool_id: Option<&str>,
+) -> Event {
+    Event {
+        id: id.into(),
+        kind,
+        amount_minor,
+        currency: "USD".into(),
+        operation_id: operation_id.map(str::to_owned),
+        pool_id: pool_id.map(str::to_owned),
+        description: None,
+    }
+}
+
+#[test]
+fn attributes_direct_and_shared_costs_exactly() {
+    let input = AnalysisInput {
+        events: vec![
+            event("rev-a", EventKind::Revenue, 10_000, Some("A"), None),
+            event("cost-a", EventKind::Cost, 1_000, Some("A"), None),
+            event("rev-b", EventKind::Revenue, 8_000, Some("B"), None),
+            event("shared", EventKind::Cost, 1_001, None, Some("overhead")),
+        ],
+        allocations: vec![AllocationRule {
+            pool_id: "overhead".into(),
+            weights: vec![
+                AllocationWeight { operation_id: "A".into(), weight: 1 },
+                AllocationWeight { operation_id: "B".into(), weight: 1 },
+            ],
+        }],
+    };
+
+    let report = analyze(&input).unwrap();
+    assert_eq!(report.operation_count, 2);
+    assert_eq!(report.operations[0].operation_id, "A");
+    assert_eq!(report.operations[0].direct_cost_minor, 1_000);
+    assert_eq!(report.operations[0].allocated_cost_minor, 501);
+    assert_eq!(report.operations[0].net_minor, 8_499);
+    assert_eq!(report.operations[1].allocated_cost_minor, 500);
+    assert_eq!(report.operations[1].net_minor, 7_500);
+    assert_eq!(
+        report.operations.iter().map(|item| item.allocated_cost_minor).sum::<i64>(),
+        1_001
+    );
+}
+
+#[test]
+fn rejects_duplicate_event_ids() {
+    let input = AnalysisInput {
+        events: vec![
+            event("same", EventKind::Revenue, 100, Some("A"), None),
+            event("same", EventKind::Cost, 20, Some("A"), None),
+        ],
+        allocations: vec![],
+    };
+    assert!(analyze(&input).is_err());
+}
+
+#[test]
+fn rejects_missing_shared_cost_rule() {
+    let input = AnalysisInput {
+        events: vec![event("shared", EventKind::Cost, 100, None, Some("rent"))],
+        allocations: vec![],
+    };
+    assert!(analyze(&input).is_err());
+}
+
+#[test]
+fn rejects_ambiguous_event_target() {
+    let input = AnalysisInput {
+        events: vec![event("bad", EventKind::Cost, 100, Some("A"), Some("pool"))],
+        allocations: vec![],
+    };
+    assert!(analyze(&input).is_err());
+}
+
+#[test]
+fn keeps_currencies_separate_without_implicit_fx() {
+    let mut eur = event("eur-revenue", EventKind::Revenue, 500, Some("A"), None);
+    eur.currency = "EUR".into();
+    let input = AnalysisInput {
+        events: vec![
+            event("usd-revenue", EventKind::Revenue, 700, Some("A"), None),
+            eur,
+        ],
+        allocations: vec![],
+    };
+    let report = analyze(&input).unwrap();
+    assert_eq!(report.operations.len(), 2);
+    assert_eq!(report.operations[0].currency, "EUR");
+    assert_eq!(report.operations[1].currency, "USD");
+}
