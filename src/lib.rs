@@ -236,7 +236,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
             let shares = allocate(event.amount_minor, &rule.weights)?;
             for (operation_id, amount) in shares {
                 let entry = totals
-                    .entry((operation_id, event.currency.clone()))
+                    .entry((operation_id.clone(), event.currency.clone()))
                     .or_default();
                 entry.allocated_cost = checked_add(entry.allocated_cost, amount, "allocated cost")?;
                 attributions
