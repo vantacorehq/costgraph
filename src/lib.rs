@@ -1,0 +1,329 @@
+//! Deterministic attribution of direct and shared economic costs.
+//!
+//! Monetary values use integer minor units. The engine never performs implicit
+//! foreign-exchange conversion.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+/// A source event. Amounts are positive integer minor units.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Event {
+    pub id: String,
+    pub kind: EventKind,
+    pub amount_minor: i64,
+    pub currency: String,
+    #[serde(default)]
+    pub operation_id: Option<String>,
+    #[serde(default)]
+    pub pool_id: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+}
+
+/// Economic classification of an event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EventKind {
+    Revenue,
+    Cost,
+}
+
+/// A deterministic allocation rule for a shared cost pool.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AllocationRule {
+    pub pool_id: String,
+    pub weights: Vec<AllocationWeight>,
+}
+
+/// Relative allocation weight for one operation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AllocationWeight {
+    pub operation_id: String,
+    pub weight: u64,
+}
+
+/// Complete analysis input.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AnalysisInput {
+    pub events: Vec<Event>,
+    #[serde(default)]
+    pub allocations: Vec<AllocationRule>,
+}
+
+/// Calculated economics for one operation in one currency.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OperationReport {
+    pub operation_id: String,
+    pub currency: String,
+    pub revenue_minor: i64,
+    pub direct_cost_minor: i64,
+    pub allocated_cost_minor: i64,
+    pub total_cost_minor: i64,
+    pub net_minor: i64,
+}
+
+/// Full result, sorted by operation ID and currency.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AnalysisReport {
+    pub schema_version: u32,
+    pub event_count: usize,
+    pub operation_count: usize,
+    pub operations: Vec<OperationReport>,
+}
+
+/// Input validation, allocation, or arithmetic failure.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum CostGraphError {
+    #[error("event ID must not be empty")]
+    EmptyEventId,
+    #[error("duplicate event ID: {0}")]
+    DuplicateEventId(String),
+    #[error("event {0} has a non-positive amount")]
+    NonPositiveAmount(String),
+    #[error("event {0} must specify exactly one of operation_id or pool_id")]
+    InvalidTarget(String),
+    #[error("revenue event {0} must target an operation directly")]
+    RevenueMustBeDirect(String),
+    #[error("event {0} has an invalid currency code")]
+    InvalidCurrency(String),
+    #[error("allocation rule has an empty pool ID")]
+    EmptyPoolId,
+    #[error("duplicate allocation rule for pool {0}")]
+    DuplicateAllocationRule(String),
+    #[error("allocation rule for pool {0} has no weights")]
+    EmptyWeights(String),
+    #[error("allocation rule for pool {0} contains an empty operation ID")]
+    EmptyOperationId(String),
+    #[error("allocation rule for pool {0} contains a zero weight")]
+    ZeroWeight(String),
+    #[error("allocation rule for pool {0} contains operation {1} more than once")]
+    DuplicateWeight(String, String),
+    #[error("shared cost pool {0} has no allocation rule")]
+    MissingAllocationRule(String),
+    #[error("allocation rule references unused pool {0}")]
+    UnusedAllocationRule(String),
+    #[error("integer overflow while calculating {0}")]
+    Overflow(&'static str),
+}
+
+#[derive(Debug, Default)]
+struct Totals {
+    revenue: i64,
+    direct_cost: i64,
+    allocated_cost: i64,
+}
+
+/// Analyze events and allocate shared costs using deterministic largest
+/// remainder rounding. No floating-point arithmetic is used.
+pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> {
+    let mut event_ids = BTreeSet::new();
+    let mut rules = BTreeMap::new();
+    let mut used_pools = BTreeSet::new();
+
+    for rule in &input.allocations {
+        if rule.pool_id.is_empty() {
+            return Err(CostGraphError::EmptyPoolId);
+        }
+        if rules.contains_key(&rule.pool_id) {
+            return Err(CostGraphError::DuplicateAllocationRule(rule.pool_id.clone()));
+        }
+        if rule.weights.is_empty() {
+            return Err(CostGraphError::EmptyWeights(rule.pool_id.clone()));
+        }
+        let mut operation_ids = BTreeSet::new();
+        for weight in &rule.weights {
+            if weight.operation_id.is_empty() {
+                return Err(CostGraphError::EmptyOperationId(rule.pool_id.clone()));
+            }
+            if weight.weight == 0 {
+                return Err(CostGraphError::ZeroWeight(rule.pool_id.clone()));
+            }
+            if !operation_ids.insert(weight.operation_id.as_str()) {
+                return Err(CostGraphError::DuplicateWeight(
+                    rule.pool_id.clone(),
+                    weight.operation_id.clone(),
+                ));
+            }
+        }
+        rules.insert(rule.pool_id.clone(), rule);
+    }
+
+    let mut totals: BTreeMap<(String, String), Totals> = BTreeMap::new();
+    let mut shared_events: BTreeMap<String, Vec<&Event>> = BTreeMap::new();
+
+    for event in &input.events {
+        if event.id.is_empty() {
+            return Err(CostGraphError::EmptyEventId);
+        }
+        if !event_ids.insert(event.id.as_str()) {
+            return Err(CostGraphError::DuplicateEventId(event.id.clone()));
+        }
+        if event.amount_minor <= 0 {
+            return Err(CostGraphError::NonPositiveAmount(event.id.clone()));
+        }
+        if event.currency.len() != 3
+            || !event.currency.bytes().all(|byte| byte.is_ascii_uppercase())
+        {
+            return Err(CostGraphError::InvalidCurrency(event.id.clone()));
+        }
+
+        match (&event.operation_id, &event.pool_id) {
+            (Some(operation_id), None) if !operation_id.is_empty() => {
+                let entry = totals
+                    .entry((operation_id.clone(), event.currency.clone()))
+                    .or_default();
+                match event.kind {
+                    EventKind::Revenue => {
+                        entry.revenue = checked_add(entry.revenue, event.amount_minor, "revenue")?;
+                    }
+                    EventKind::Cost => {
+                        entry.direct_cost =
+                            checked_add(entry.direct_cost, event.amount_minor, "direct cost")?;
+                    }
+                }
+            }
+            (None, Some(pool_id)) if !pool_id.is_empty() && event.kind == EventKind::Cost => {
+                shared_events.entry(pool_id.clone()).or_default().push(event);
+            }
+            (None, Some(_)) if event.kind == EventKind::Revenue => {
+                return Err(CostGraphError::RevenueMustBeDirect(event.id.clone()));
+            }
+            _ => return Err(CostGraphError::InvalidTarget(event.id.clone())),
+        }
+    }
+
+    for (pool_id, events) in &shared_events {
+        let rule = rules
+            .get(pool_id)
+            .ok_or_else(|| CostGraphError::MissingAllocationRule(pool_id.clone()))?;
+        used_pools.insert(pool_id.clone());
+
+        for event in events {
+            let shares = allocate(event.amount_minor, &rule.weights)?;
+            for (operation_id, amount) in shares {
+                let entry = totals
+                    .entry((operation_id, event.currency.clone()))
+                    .or_default();
+                entry.allocated_cost =
+                    checked_add(entry.allocated_cost, amount, "allocated cost")?;
+            }
+        }
+    }
+
+    for pool_id in rules.keys() {
+        if !used_pools.contains(pool_id) {
+            return Err(CostGraphError::UnusedAllocationRule(pool_id.clone()));
+        }
+    }
+
+    let mut operations = Vec::with_capacity(totals.len());
+    for ((operation_id, currency), value) in totals {
+        let total_cost = checked_add(value.direct_cost, value.allocated_cost, "total cost")?;
+        let net = value
+            .revenue
+            .checked_sub(total_cost)
+            .ok_or(CostGraphError::Overflow("net result"))?;
+        operations.push(OperationReport {
+            operation_id,
+            currency,
+            revenue_minor: value.revenue,
+            direct_cost_minor: value.direct_cost,
+            allocated_cost_minor: value.allocated_cost,
+            total_cost_minor: total_cost,
+            net_minor: net,
+        });
+    }
+
+    Ok(AnalysisReport {
+        schema_version: 1,
+        event_count: input.events.len(),
+        operation_count: operations.len(),
+        operations,
+    })
+}
+
+fn checked_add(left: i64, right: i64, label: &'static str) -> Result<i64, CostGraphError> {
+    left.checked_add(right).ok_or(CostGraphError::Overflow(label))
+}
+
+/// Allocate an integer amount proportionally. Remainders are assigned by
+/// descending fractional remainder, then ascending operation ID.
+fn allocate(
+    amount: i64,
+    weights: &[AllocationWeight],
+) -> Result<Vec<(String, i64)>, CostGraphError> {
+    let total_weight = weights.iter().try_fold(0_u128, |sum, item| {
+        sum.checked_add(u128::from(item.weight))
+            .ok_or(CostGraphError::Overflow("weight total"))
+    })?;
+
+    let mut shares = Vec::with_capacity(weights.len());
+    let mut assigned = 0_i64;
+
+    for item in weights {
+        let numerator = u128::try_from(amount)
+            .map_err(|_| CostGraphError::Overflow("allocation amount"))?
+            .checked_mul(u128::from(item.weight))
+            .ok_or(CostGraphError::Overflow("allocation product"))?;
+        let quotient = numerator / total_weight;
+        let remainder = numerator % total_weight;
+        let base = i64::try_from(quotient)
+            .map_err(|_| CostGraphError::Overflow("allocation share"))?;
+        assigned = checked_add(assigned, base, "allocated amount")?;
+        shares.push((item.operation_id.clone(), base, remainder));
+    }
+
+    let leftover = amount
+        .checked_sub(assigned)
+        .ok_or(CostGraphError::Overflow("allocation remainder"))?;
+    let leftover = usize::try_from(leftover)
+        .map_err(|_| CostGraphError::Overflow("allocation remainder"))?;
+
+    let mut priority: Vec<usize> = (0..shares.len()).collect();
+    priority.sort_by(|left, right| {
+        shares[*right]
+            .2
+            .cmp(&shares[*left].2)
+            .then_with(|| shares[*left].0.cmp(&shares[*right].0))
+    });
+
+    for index in priority.into_iter().take(leftover) {
+        shares[index].1 = checked_add(shares[index].1, 1, "rounded allocation")?;
+    }
+
+    shares.sort_by(|left, right| left.0.cmp(&right.0));
+    Ok(shares
+        .into_iter()
+        .map(|(operation_id, amount, _)| (operation_id, amount))
+        .collect())
+}
+
+#[cfg(test)]
+mod unit_tests {
+    use super::*;
+
+    #[test]
+    fn largest_remainder_is_exact_and_deterministic() {
+        let weights = vec![
+            AllocationWeight { operation_id: "b".into(), weight: 1 },
+            AllocationWeight { operation_id: "a".into(), weight: 1 },
+            AllocationWeight { operation_id: "c".into(), weight: 1 },
+        ];
+        let first = allocate(10, &weights).unwrap();
+        let second = allocate(10, &weights).unwrap();
+        assert_eq!(first, second);
+        assert_eq!(first, vec![("a".into(), 4), ("b".into(), 3), ("c".into(), 3)]);
+        assert_eq!(first.iter().map(|(_, amount)| amount).sum::<i64>(), 10);
+    }
+
+    #[test]
+    fn allocation_is_independent_of_input_order() {
+        let a = AllocationWeight { operation_id: "a".into(), weight: 7 };
+        let b = AllocationWeight { operation_id: "b".into(), weight: 3 };
+        assert_eq!(allocate(101, &[a.clone(), b.clone()]).unwrap(),
+                   allocate(101, &[b, a]).unwrap());
+    }
+}
