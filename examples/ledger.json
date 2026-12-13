@@ -1,0 +1,44 @@
+{
+  "events": [
+    {
+      "id": "order-100-revenue",
+      "kind": "revenue",
+      "amount_minor": 125000,
+      "currency": "USD",
+      "operation_id": "order-100",
+      "description": "Customer payment"
+    },
+    {
+      "id": "order-100-processing",
+      "kind": "cost",
+      "amount_minor": 375,
+      "currency": "USD",
+      "operation_id": "order-100",
+      "description": "Payment processing fee"
+    },
+    {
+      "id": "order-101-revenue",
+      "kind": "revenue",
+      "amount_minor": 98000,
+      "currency": "USD",
+      "operation_id": "order-101"
+    },
+    {
+      "id": "monthly-platform-cost",
+      "kind": "cost",
+      "amount_minor": 12000,
+      "currency": "USD",
+      "pool_id": "platform-overhead",
+      "description": "Shared platform subscription"
+    }
+  ],
+  "allocations": [
+    {
+      "pool_id": "platform-overhead",
+      "weights": [
+        { "operation_id": "order-100", "weight": 3 },
+        { "operation_id": "order-101", "weight": 2 }
+      ]
+    }
+  ]
+}
