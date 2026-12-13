@@ -1,4 +1,4 @@
-use costgraph::{analyze, AllocationRule, AllocationWeight, AnalysisInput, Event, EventKind};
+use costgraph::{analyze, reconcile_events, AllocationRule, AllocationWeight, AnalysisInput, Event, EventKind};
 
 fn event(
     id: &str,
@@ -215,4 +215,72 @@ fn currency_rollups_never_mix_different_currencies() {
     assert_eq!(report.currencies[0].net_minor, -300);
     assert_eq!(report.currencies[1].currency, "USD");
     assert_eq!(report.currencies[1].net_minor, 1_000);
+}
+
+
+#[test]
+fn reconciles_missing_unexpected_and_changed_events() {
+    let expected = AnalysisInput {
+        events: vec![
+            event("same", EventKind::Revenue, 100, Some("A"), None),
+            event("missing", EventKind::Cost, 20, Some("A"), None),
+            event("changed", EventKind::Cost, 30, Some("A"), None),
+        ],
+        allocations: vec![],
+    };
+    let actual = AnalysisInput {
+        events: vec![
+            event("same", EventKind::Revenue, 100, Some("A"), None),
+            event("changed", EventKind::Cost, 35, Some("A"), None),
+            event("new", EventKind::Cost, 10, Some("B"), None),
+        ],
+        allocations: vec![],
+    };
+
+    let report = reconcile_events(&expected, &actual).unwrap();
+    assert_eq!(report.matched_event_count, 1);
+    assert_eq!(report.missing_events.len(), 1);
+    assert_eq!(report.missing_events[0].expected.id, "missing");
+    assert_eq!(report.unexpected_events.len(), 1);
+    assert_eq!(report.unexpected_events[0].actual.id, "new");
+    assert_eq!(report.changed_events.len(), 1);
+    assert_eq!(report.changed_events[0].expected.amount_minor, 30);
+    assert_eq!(report.changed_events[0].actual.amount_minor, 35);
+}
+
+#[test]
+fn reconciliation_is_independent_of_input_order() {
+    let first = AnalysisInput {
+        events: vec![
+            event("a", EventKind::Revenue, 100, Some("A"), None),
+            event("b", EventKind::Cost, 10, Some("A"), None),
+        ],
+        allocations: vec![],
+    };
+    let second = AnalysisInput {
+        events: vec![
+            event("b", EventKind::Cost, 10, Some("A"), None),
+            event("a", EventKind::Revenue, 100, Some("A"), None),
+        ],
+        allocations: vec![],
+    };
+    let report = reconcile_events(&first, &second).unwrap();
+    assert_eq!(report.matched_event_count, 2);
+    assert!(report.missing_events.is_empty());
+    assert!(report.unexpected_events.is_empty());
+    assert!(report.changed_events.is_empty());
+}
+
+#[test]
+fn reconciliation_rejects_invalid_ledgers() {
+    let valid = AnalysisInput {
+        events: vec![event("a", EventKind::Revenue, 100, Some("A"), None)],
+        allocations: vec![],
+    };
+    let invalid = AnalysisInput {
+        events: vec![event("duplicate", EventKind::Revenue, 100, Some("A"), None),
+                     event("duplicate", EventKind::Revenue, 200, Some("A"), None)],
+        allocations: vec![],
+    };
+    assert!(reconcile_events(&valid, &invalid).is_err());
 }
