@@ -8,10 +8,7 @@ static NEXT_ID: AtomicUsize = AtomicUsize::new(0);
 
 fn fixture_dir() -> std::path::PathBuf {
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!(
-        "costgraph-cli-{}-{id}",
-        std::process::id()
-    ));
+    let path = std::env::temp_dir().join(format!("costgraph-cli-{}-{id}", std::process::id()));
     fs::create_dir_all(&path).unwrap();
     path
 }
