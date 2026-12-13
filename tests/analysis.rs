@@ -183,7 +183,6 @@ fn rejects_non_iso_currency_codes() {
     assert!(analyze(&input).is_err());
 }
 
-
 #[test]
 fn zero_revenue_has_no_percentage_metrics() {
     let input = AnalysisInput {
