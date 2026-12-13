@@ -632,7 +632,10 @@ mod unit_tests {
 
         let report = analyze(&input).unwrap();
         assert_eq!(report.cost_categories.len(), 2);
-        assert_eq!(report.cost_categories[0].category, CostCategory::ExchangeFee);
+        assert_eq!(
+            report.cost_categories[0].category,
+            CostCategory::ExchangeFee
+        );
         assert_eq!(report.cost_categories[0].attributed_cost_minor, 300);
         assert_eq!(report.cost_categories[0].event_count, 1);
         assert_eq!(report.cost_categories[0].operation_count, 1);
