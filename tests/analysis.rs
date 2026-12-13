@@ -17,6 +17,7 @@ fn event(
         operation_id: operation_id.map(str::to_owned),
         pool_id: pool_id.map(str::to_owned),
         description: None,
+        cost_category: None,
     }
 }
 
