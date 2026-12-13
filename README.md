@@ -56,6 +56,8 @@ Each operation/currency pair includes:
 - `total_cost_minor`
 - `net_minor`
 
+Every operation also includes an `attributions` list. Each line identifies its source event, original amount, attributed amount, event kind, optional shared pool, and source description. Attribution lines are sorted by event ID, so a caller can trace each reported total back to its input records.
+
 The report includes the schema version and input event count. Results are sorted by operation ID and currency.
 
 ## Library usage
