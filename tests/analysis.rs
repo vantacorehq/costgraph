@@ -105,3 +105,52 @@ fn keeps_currencies_separate_without_implicit_fx() {
     assert_eq!(report.operations[0].currency, "EUR");
     assert_eq!(report.operations[1].currency, "USD");
 }
+
+#[test]
+fn shared_allocations_conserve_every_minor_unit() {
+    let weights = vec![
+        AllocationWeight { operation_id: "A".into(), weight: 7 },
+        AllocationWeight { operation_id: "B".into(), weight: 3 },
+        AllocationWeight { operation_id: "C".into(), weight: 11 },
+    ];
+
+    for amount in 1..=250 {
+        let input = AnalysisInput {
+            events: vec![event("shared", EventKind::Cost, amount, None, Some("pool"))],
+            allocations: vec![AllocationRule {
+                pool_id: "pool".into(),
+                weights: weights.clone(),
+            }],
+        };
+        let report = analyze(&input).unwrap();
+        let allocated = report
+            .operations
+            .iter()
+            .map(|operation| operation.allocated_cost_minor)
+            .sum::<i64>();
+        assert_eq!(allocated, amount, "amount {amount}");
+    }
+}
+
+#[test]
+fn rejects_direct_cost_overflow() {
+    let input = AnalysisInput {
+        events: vec![
+            event("large", EventKind::Cost, i64::MAX, Some("A"), None),
+            event("overflow", EventKind::Cost, 1, Some("A"), None),
+        ],
+        allocations: vec![],
+    };
+    assert!(analyze(&input).is_err());
+}
+
+#[test]
+fn rejects_non_iso_currency_codes() {
+    let mut invalid = event("bad-currency", EventKind::Revenue, 100, Some("A"), None);
+    invalid.currency = "usd".into();
+    let input = AnalysisInput {
+        events: vec![invalid],
+        allocations: vec![],
+    };
+    assert!(analyze(&input).is_err());
+}
