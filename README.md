@@ -84,4 +84,4 @@ COSTGRAPH is an attribution engine, not a bank ledger, accounting system, tradin
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
