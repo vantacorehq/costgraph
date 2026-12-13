@@ -76,7 +76,25 @@ pub struct OperationReport {
     pub allocated_cost_minor: i64,
     pub total_cost_minor: i64,
     pub net_minor: i64,
+    /// Net profit margin in basis points; absent when revenue is zero.
+    pub net_margin_bps: Option<i64>,
+    /// Total cost as basis points of revenue; absent when revenue is zero.
+    pub cost_to_revenue_bps: Option<i64>,
     pub attributions: Vec<Attribution>,
+}
+
+/// Consolidated economics for one currency across all operations.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CurrencySummary {
+    pub currency: String,
+    pub operation_count: usize,
+    pub revenue_minor: i64,
+    pub direct_cost_minor: i64,
+    pub allocated_cost_minor: i64,
+    pub total_cost_minor: i64,
+    pub net_minor: i64,
+    pub net_margin_bps: Option<i64>,
+    pub cost_to_revenue_bps: Option<i64>,
 }
 
 /// Full result, sorted by operation ID and currency.
@@ -86,6 +104,7 @@ pub struct AnalysisReport {
     pub event_count: usize,
     pub operation_count: usize,
     pub operations: Vec<OperationReport>,
+    pub currencies: Vec<CurrencySummary>,
 }
 
 /// Input validation, allocation, or arithmetic failure.
@@ -279,7 +298,51 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
             allocated_cost_minor: value.allocated_cost,
             total_cost_minor: total_cost,
             net_minor: net,
+            net_margin_bps: ratio_bps(net, value.revenue)?,
+            cost_to_revenue_bps: ratio_bps(total_cost, value.revenue)?,
             attributions: operation_attributions,
+        });
+    }
+
+    let mut currency_totals: BTreeMap<String, Totals> = BTreeMap::new();
+    let mut currency_operation_counts: BTreeMap<String, usize> = BTreeMap::new();
+    for operation in &operations {
+        let totals = currency_totals
+            .entry(operation.currency.clone())
+            .or_default();
+        totals.revenue = checked_add(totals.revenue, operation.revenue_minor, "currency revenue")?;
+        totals.direct_cost =
+            checked_add(totals.direct_cost, operation.direct_cost_minor, "currency direct cost")?;
+        totals.allocated_cost = checked_add(
+            totals.allocated_cost,
+            operation.allocated_cost_minor,
+            "currency allocated cost",
+        )?;
+        let count = currency_operation_counts
+            .entry(operation.currency.clone())
+            .or_default();
+        *count = count
+            .checked_add(1)
+            .ok_or(CostGraphError::Overflow("currency operation count"))?;
+    }
+
+    let mut currencies = Vec::with_capacity(currency_totals.len());
+    for (currency, totals) in currency_totals {
+        let total_cost = checked_add(totals.direct_cost, totals.allocated_cost, "currency total cost")?;
+        let net = totals
+            .revenue
+            .checked_sub(total_cost)
+            .ok_or(CostGraphError::Overflow("currency net result"))?;
+        currencies.push(CurrencySummary {
+            operation_count: currency_operation_counts[&currency],
+            currency,
+            revenue_minor: totals.revenue,
+            direct_cost_minor: totals.direct_cost,
+            allocated_cost_minor: totals.allocated_cost,
+            total_cost_minor: total_cost,
+            net_minor: net,
+            net_margin_bps: ratio_bps(net, totals.revenue)?,
+            cost_to_revenue_bps: ratio_bps(total_cost, totals.revenue)?,
         });
     }
 
@@ -288,7 +351,23 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
         event_count: input.events.len(),
         operation_count: operations.len(),
         operations,
+        currencies,
     })
+}
+
+/// Calculate a ratio in basis points using a wide intermediate. A zero
+/// denominator is represented as None rather than a fabricated percentage.
+fn ratio_bps(numerator: i64, denominator: i64) -> Result<Option<i64>, CostGraphError> {
+    if denominator == 0 {
+        return Ok(None);
+    }
+    let scaled = i128::from(numerator)
+        .checked_mul(10_000)
+        .ok_or(CostGraphError::Overflow("basis-point scaling"))?
+        / i128::from(denominator);
+    let value = i64::try_from(scaled)
+        .map_err(|_| CostGraphError::Overflow("basis-point conversion"))?;
+    Ok(Some(value))
 }
 
 fn checked_add(left: i64, right: i64, label: &'static str) -> Result<i64, CostGraphError> {
