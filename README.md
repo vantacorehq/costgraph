@@ -1,0 +1,85 @@
+# COSTGRAPH
+
+**Deterministic economic cost attribution engine in Rust.**
+
+COSTGRAPH turns financial and operational events into explainable operation-level economics. It attributes direct costs, allocates shared costs with exact integer arithmetic, and produces deterministic reports that can be audited back to source events.
+
+## What it does
+
+- Attributes revenue and direct costs to individual operations.
+- Allocates shared cost pools using explicit weighted rules.
+- Uses integer minor units; no floating-point monetary arithmetic.
+- Uses deterministic largest-remainder allocation, preserving every minor unit.
+- Keeps currencies separate rather than applying implicit FX rates.
+- Rejects duplicate event IDs, ambiguous targets, invalid currencies, missing rules, and arithmetic overflow.
+- Produces stable, sorted JSON reports.
+
+## Quick start
+
+Requires Rust 1.75 or newer.
+
+```sh
+cargo test
+cargo run --release -- analyze examples/ledger.json
+```
+
+Write the report to a file:
+
+```sh
+cargo run --release -- analyze examples/ledger.json --output report.json
+```
+
+## Input model
+
+An input document contains `events` and optional `allocations`.
+
+Each event has:
+- `id`: unique source-event identifier.
+- `kind`: `revenue` or `cost`.
+- `amount_minor`: positive integer amount in the currency's minor unit.
+- `currency`: three uppercase ASCII letters.
+- `operation_id`: direct attribution target, or
+- `pool_id`: shared-cost pool.
+
+Exactly one of `operation_id` and `pool_id` must be present. Revenue must be assigned directly to an operation. Shared pools are for costs.
+
+An allocation rule defines positive integer weights for the operations that share a cost pool. The engine distributes each shared event independently. If a division leaves residual minor units, they are assigned by descending fractional remainder, with operation ID as a stable tie-breaker.
+
+See [examples/ledger.json](examples/ledger.json).
+
+## Output
+
+Each operation/currency pair includes:
+- `revenue_minor`
+- `direct_cost_minor`
+- `allocated_cost_minor`
+- `total_cost_minor`
+- `net_minor`
+
+The report includes the schema version and input event count. Results are sorted by operation ID and currency.
+
+## Library usage
+
+```rust
+use costgraph::{analyze, AnalysisInput};
+
+let input: AnalysisInput = serde_json::from_str(json_text)?;
+let report = analyze(&input)?;
+println!("{}", serde_json::to_string_pretty(&report)?);
+```
+
+## Design guarantees
+
+- **Deterministic:** identical input produces identical output.
+- **Exact allocation:** all allocated minor units are conserved.
+- **Auditable:** the input events and allocation rules are explicit; the engine does not silently invent missing costs.
+- **Currency-safe by default:** currencies are reported separately. FX conversion requires an explicit upstream conversion policy and source rate.
+- **Fail closed:** invalid or incomplete attribution inputs return errors rather than silently generating a misleading report.
+
+## Scope
+
+COSTGRAPH is an attribution engine, not a bank ledger, accounting system, trading strategy, tax calculator, or FX pricing service. It calculates from the events and allocation rules supplied by its caller. It does not claim that source data is complete or independently verified.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
