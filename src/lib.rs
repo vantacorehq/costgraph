@@ -387,7 +387,10 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
         });
     }
 
-    let mut category_totals: BTreeMap<(String, CostCategory), (i64, BTreeSet<String>, BTreeSet<String>)> = BTreeMap::new();
+    let mut category_totals: BTreeMap<
+        (String, CostCategory),
+        (i64, BTreeSet<String>, BTreeSet<String>),
+    > = BTreeMap::new();
     for operation in &operations {
         for attribution in &operation.attributions {
             if attribution.kind != EventKind::Cost || attribution.attributed_amount_minor == 0 {
