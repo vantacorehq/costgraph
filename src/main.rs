@@ -9,7 +9,11 @@ use clap::{Parser, Subcommand};
 use costgraph::{analyze, AnalysisInput};
 
 #[derive(Debug, Parser)]
-#[command(name = "costgraph", version, about = "Deterministic economic cost attribution")]
+#[command(
+    name = "costgraph",
+    version,
+    about = "Deterministic economic cost attribution"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
