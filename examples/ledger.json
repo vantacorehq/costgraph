@@ -14,7 +14,8 @@
       "amount_minor": 375,
       "currency": "USD",
       "operation_id": "order-100",
-      "description": "Payment processing fee"
+      "description": "Payment processing fee",
+      "cost_category": "execution_cost"
     },
     {
       "id": "order-101-revenue",
@@ -29,7 +30,8 @@
       "amount_minor": 12000,
       "currency": "USD",
       "pool_id": "platform-overhead",
-      "description": "Shared platform subscription"
+      "description": "Shared platform subscription",
+      "cost_category": "other"
     }
   ],
   "allocations": [
