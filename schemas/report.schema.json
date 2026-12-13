@@ -3,7 +3,7 @@
   "$id": "https://raw.githubusercontent.com/vantacorehq/costgraph/main/schemas/report.schema.json",
   "title": "COSTGRAPH analysis report",
   "type": "object",
-  "required": ["schema_version", "event_count", "operation_count", "operations", "currencies"],
+  "required": ["schema_version", "event_count", "operation_count", "operations", "currencies", "cost_categories"],
   "properties": {
     "schema_version": { "const": 1 },
     "event_count": { "type": "integer", "minimum": 0 },
@@ -15,19 +15,27 @@
     "currencies": {
       "type": "array",
       "items": { "$ref": "#/$defs/currencySummary" }
+    },
+    "cost_categories": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/costCategorySummary" }
     }
   },
   "$defs": {
     "attribution": {
       "type": "object",
-      "required": ["event_id", "kind", "source_amount_minor", "attributed_amount_minor", "pool_id", "description"],
+      "required": ["event_id", "kind", "source_amount_minor", "attributed_amount_minor", "pool_id", "description", "cost_category"],
       "properties": {
         "event_id": { "type": "string" },
         "kind": { "type": "string", "enum": ["revenue", "cost"] },
         "source_amount_minor": { "type": "integer", "minimum": 1 },
         "attributed_amount_minor": { "type": "integer", "minimum": 0 },
         "pool_id": { "type": ["string", "null"] },
-        "description": { "type": ["string", "null"] }
+        "description": { "type": ["string", "null"] },
+        "cost_category": {
+          "type": ["string", "null"],
+          "enum": ["exchange_fee", "network_fee", "slippage", "execution_cost", "other", null]
+        }
       }
     },
     "operationReport": {
@@ -47,6 +55,17 @@
           "type": "array",
           "items": { "$ref": "#/$defs/attribution" }
         }
+      }
+    },
+    "costCategorySummary": {
+      "type": "object",
+      "required": ["currency", "category", "attributed_cost_minor", "event_count", "operation_count"],
+      "properties": {
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "category": { "type": "string", "enum": ["exchange_fee", "network_fee", "slippage", "execution_cost", "other"] },
+        "attributed_cost_minor": { "type": "integer", "minimum": 0 },
+        "event_count": { "type": "integer", "minimum": 0 },
+        "operation_count": { "type": "integer", "minimum": 0 }
       }
     },
     "currencySummary": {
