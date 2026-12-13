@@ -13,6 +13,7 @@ COSTGRAPH turns financial and operational events into explainable operation-leve
 - Keeps currencies separate rather than applying implicit FX rates.
 - Rejects duplicate event IDs, ambiguous targets, invalid currencies, missing rules, and arithmetic overflow.
 - Produces stable, sorted JSON reports.
+- Reconciles two valid ledgers by stable event ID, identifying missing, unexpected, and changed source events.
 
 ## Quick start
 
@@ -63,6 +64,25 @@ Each operation also reports `net_margin_bps` and `cost_to_revenue_bps`. These ar
 The report includes a `currencies` rollup alongside operation-level results. Each currency summary consolidates revenue, direct costs, allocated costs, total costs, net result, operation count, and profitability ratios. Currency totals are calculated independently and are never combined across currencies.
 
 The report includes the schema version and input event count. Results are sorted by operation ID and currency. Consumers can validate the output shape against [schemas/report.schema.json](schemas/report.schema.json).
+
+## Ledger reconciliation
+
+Compare an expected ledger snapshot with an imported or observed snapshot:
+
+```rust
+use costgraph::{reconcile_events, AnalysisInput};
+
+let expected: AnalysisInput = serde_json::from_str(expected_json)?;
+let actual: AnalysisInput = serde_json::from_str(actual_json)?;
+let diff = reconcile_events(&expected, &actual)?;
+
+println!("matched: {}", diff.matched_event_count);
+println!("missing: {}", diff.missing_events.len());
+println!("unexpected: {}", diff.unexpected_events.len());
+println!("changed: {}", diff.changed_events.len());
+```
+
+Events are matched by stable `id`. A same-ID event with any changed field is reported as changed; IDs found on only one side are reported as missing or unexpected. Both ledgers must pass normal COSTGRAPH validation first. The comparison is event-level: allocation-rule changes are not included in this diff. The output contract is [schemas/reconciliation.schema.json](schemas/reconciliation.schema.json).
 
 ## Library usage
 
