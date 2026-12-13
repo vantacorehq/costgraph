@@ -1,0 +1,96 @@
+use std::{
+    fs,
+    process::Command,
+    sync::atomic::{AtomicUsize, Ordering},
+};
+
+static NEXT_ID: AtomicUsize = AtomicUsize::new(0);
+
+fn fixture_dir() -> std::path::PathBuf {
+    let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!(
+        "costgraph-cli-{}-{id}",
+        std::process::id()
+    ));
+    fs::create_dir_all(&path).unwrap();
+    path
+}
+
+#[test]
+fn reconcile_command_emits_machine_readable_diff() {
+    let dir = fixture_dir();
+    let expected = dir.join("expected.json");
+    let actual = dir.join("actual.json");
+
+    fs::write(
+        &expected,
+        r#"{"events":[
+            {"id":"keep","kind":"revenue","amount_minor":100,"currency":"USD","operation_id":"A"},
+            {"id":"gone","kind":"cost","amount_minor":10,"currency":"USD","operation_id":"A"}
+        ]}"#,
+    )
+    .unwrap();
+    fs::write(
+        &actual,
+        r#"{"events":[
+            {"id":"keep","kind":"revenue","amount_minor":100,"currency":"USD","operation_id":"A"},
+            {"id":"new","kind":"cost","amount_minor":15,"currency":"USD","operation_id":"A"}
+        ]}"#,
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("reconcile")
+        .arg(&expected)
+        .arg(&actual)
+        .output()
+        .unwrap();
+
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["matched_event_count"], 1);
+    assert_eq!(report["missing_events"][0]["expected"]["id"], "gone");
+    assert_eq!(report["unexpected_events"][0]["actual"]["id"], "new");
+    assert_eq!(report["changed_events"].as_array().unwrap().len(), 0);
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn reconcile_command_rejects_invalid_input() {
+    let dir = fixture_dir();
+    let expected = dir.join("expected.json");
+    let actual = dir.join("actual.json");
+
+    fs::write(
+        &expected,
+        r#"{"events":[
+            {"id":"duplicate","kind":"revenue","amount_minor":100,"currency":"USD","operation_id":"A"},
+            {"id":"duplicate","kind":"revenue","amount_minor":200,"currency":"USD","operation_id":"A"}
+        ]}"#,
+    )
+    .unwrap();
+    fs::write(
+        &actual,
+        r#"{"events":[
+            {"id":"valid","kind":"revenue","amount_minor":100,"currency":"USD","operation_id":"A"}
+        ]}"#,
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("reconcile")
+        .arg(&expected)
+        .arg(&actual)
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("duplicate event ID"));
+
+    fs::remove_dir_all(dir).unwrap();
+}
