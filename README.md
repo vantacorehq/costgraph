@@ -45,7 +45,7 @@ Exactly one of `operation_id` and `pool_id` must be present. Revenue must be ass
 
 An allocation rule defines positive integer weights for the operations that share a cost pool. The engine distributes each shared event independently. If a division leaves residual minor units, they are assigned by descending fractional remainder, with operation ID as a stable tie-breaker.
 
-See [examples/ledger.json](examples/ledger.json).
+See [examples/ledger.json](examples/ledger.json). The machine-readable input contract is [schemas/input.schema.json](schemas/input.schema.json).
 
 ## Output
 
@@ -62,7 +62,7 @@ Each operation also reports `net_margin_bps` and `cost_to_revenue_bps`. These ar
 
 The report includes a `currencies` rollup alongside operation-level results. Each currency summary consolidates revenue, direct costs, allocated costs, total costs, net result, operation count, and profitability ratios. Currency totals are calculated independently and are never combined across currencies.
 
-The report includes the schema version and input event count. Results are sorted by operation ID and currency.
+The report includes the schema version and input event count. Results are sorted by operation ID and currency. Consumers can validate the output shape against [schemas/report.schema.json](schemas/report.schema.json).
 
 ## Library usage
 
