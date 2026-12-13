@@ -67,6 +67,15 @@ fn attributes_direct_and_shared_costs_exactly() {
             .sum::<i64>(),
         1_001
     );
+    assert_eq!(report.operations[0].net_margin_bps, Some(8_499));
+    assert_eq!(report.operations[0].cost_to_revenue_bps, Some(1_501));
+    assert_eq!(report.currencies.len(), 1);
+    assert_eq!(report.currencies[0].currency, "USD");
+    assert_eq!(report.currencies[0].operation_count, 2);
+    assert_eq!(report.currencies[0].revenue_minor, 18_000);
+    assert_eq!(report.currencies[0].total_cost_minor, 2_501);
+    assert_eq!(report.currencies[0].net_minor, 15_499);
+    assert_eq!(report.currencies[0].net_margin_bps, Some(8_610));
 }
 
 #[test]
@@ -172,4 +181,39 @@ fn rejects_non_iso_currency_codes() {
         allocations: vec![],
     };
     assert!(analyze(&input).is_err());
+}
+
+
+#[test]
+fn zero_revenue_has_no_percentage_metrics() {
+    let input = AnalysisInput {
+        events: vec![event("cost", EventKind::Cost, 125, Some("operation"), None)],
+        allocations: vec![],
+    };
+    let report = analyze(&input).unwrap();
+    let operation = &report.operations[0];
+    assert_eq!(operation.net_minor, -125);
+    assert_eq!(operation.net_margin_bps, None);
+    assert_eq!(operation.cost_to_revenue_bps, None);
+    assert_eq!(report.currencies[0].net_margin_bps, None);
+    assert_eq!(report.currencies[0].cost_to_revenue_bps, None);
+}
+
+#[test]
+fn currency_rollups_never_mix_different_currencies() {
+    let mut eur_cost = event("eur-cost", EventKind::Cost, 300, Some("A"), None);
+    eur_cost.currency = "EUR".into();
+    let input = AnalysisInput {
+        events: vec![
+            event("usd-revenue", EventKind::Revenue, 1_000, Some("A"), None),
+            eur_cost,
+        ],
+        allocations: vec![],
+    };
+    let report = analyze(&input).unwrap();
+    assert_eq!(report.currencies.len(), 2);
+    assert_eq!(report.currencies[0].currency, "EUR");
+    assert_eq!(report.currencies[0].net_minor, -300);
+    assert_eq!(report.currencies[1].currency, "USD");
+    assert_eq!(report.currencies[1].net_minor, 1_000);
 }
