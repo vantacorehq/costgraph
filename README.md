@@ -58,6 +58,10 @@ Each operation/currency pair includes:
 
 Every operation also includes an `attributions` list. Each line identifies its source event, original amount, attributed amount, event kind, optional shared pool, and source description. Attribution lines are sorted by event ID, so a caller can trace each reported total back to its input records.
 
+Each operation also reports `net_margin_bps` and `cost_to_revenue_bps`. These are integer basis-point ratios calculated with a wide intermediate; both are `null` when revenue is zero.
+
+The report includes a `currencies` rollup alongside operation-level results. Each currency summary consolidates revenue, direct costs, allocated costs, total costs, net result, operation count, and profitability ratios. Currency totals are calculated independently and are never combined across currencies.
+
 The report includes the schema version and input event count. Results are sorted by operation ID and currency.
 
 ## Library usage
@@ -75,7 +79,8 @@ println!("{}", serde_json::to_string_pretty(&report)?);
 - **Deterministic:** identical input produces identical output.
 - **Exact allocation:** all allocated minor units are conserved.
 - **Auditable:** the input events and allocation rules are explicit; the engine does not silently invent missing costs.
-- **Currency-safe by default:** currencies are reported separately. FX conversion requires an explicit upstream conversion policy and source rate.
+- **Currency-safe by default:** operation and consolidated totals are reported separately per currency. FX conversion requires an explicit conversion policy and source rate.
+- **Decision-ready ratios:** net margin and cost-to-revenue are emitted as integer basis points, with undefined ratios represented as `null` when revenue is zero.
 - **Fail closed:** invalid or incomplete attribution inputs return errors rather than silently generating a misleading report.
 
 ## Scope
