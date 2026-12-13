@@ -30,7 +30,11 @@
         "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
         "operation_id": { "type": ["string", "null"] },
         "pool_id": { "type": ["string", "null"] },
-        "description": { "type": ["string", "null"] }
+        "description": { "type": ["string", "null"] },
+        "cost_category": {
+          "type": ["string", "null"],
+          "enum": ["exchange_fee", "network_fee", "slippage", "execution_cost", "other", null]
+        }
       }
     },
     "allocationRule": {
