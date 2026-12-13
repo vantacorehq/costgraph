@@ -42,6 +42,15 @@ fn attributes_direct_and_shared_costs_exactly() {
     assert_eq!(report.operations[0].direct_cost_minor, 1_000);
     assert_eq!(report.operations[0].allocated_cost_minor, 501);
     assert_eq!(report.operations[0].net_minor, 8_499);
+    assert_eq!(report.operations[0].attributions.len(), 3);
+    let shared_trace = report.operations[0]
+        .attributions
+        .iter()
+        .find(|item| item.event_id == "shared")
+        .unwrap();
+    assert_eq!(shared_trace.source_amount_minor, 1_001);
+    assert_eq!(shared_trace.attributed_amount_minor, 501);
+    assert_eq!(shared_trace.pool_id.as_deref(), Some("overhead"));
     assert_eq!(report.operations[1].allocated_cost_minor, 500);
     assert_eq!(report.operations[1].net_minor, 7_500);
     assert_eq!(
