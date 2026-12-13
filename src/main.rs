@@ -1,7 +1,7 @@
 use std::{
     fs::File,
     io::{self, BufReader, BufWriter},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::ExitCode,
 };
 
@@ -51,7 +51,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn read_ledger(path: &PathBuf) -> Result<AnalysisInput, Box<dyn std::error::Error>> {
+fn read_ledger(path: &Path) -> Result<AnalysisInput, Box<dyn std::error::Error>> {
     let file = File::open(path)?;
     Ok(serde_json::from_reader(BufReader::new(file))?)
 }
