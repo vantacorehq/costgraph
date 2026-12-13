@@ -128,7 +128,9 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
             return Err(CostGraphError::EmptyPoolId);
         }
         if rules.contains_key(&rule.pool_id) {
-            return Err(CostGraphError::DuplicateAllocationRule(rule.pool_id.clone()));
+            return Err(CostGraphError::DuplicateAllocationRule(
+                rule.pool_id.clone(),
+            ));
         }
         if rule.weights.is_empty() {
             return Err(CostGraphError::EmptyWeights(rule.pool_id.clone()));
@@ -177,8 +179,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                     .or_default();
                 match event.kind {
                     EventKind::Revenue => {
-                        entry.revenue =
-                            checked_add(entry.revenue, event.amount_minor, "revenue")?;
+                        entry.revenue = checked_add(entry.revenue, event.amount_minor, "revenue")?;
                     }
                     EventKind::Cost => {
                         entry.direct_cost =
@@ -211,8 +212,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                 let entry = totals
                     .entry((operation_id, event.currency.clone()))
                     .or_default();
-                entry.allocated_cost =
-                    checked_add(entry.allocated_cost, amount, "allocated cost")?;
+                entry.allocated_cost = checked_add(entry.allocated_cost, amount, "allocated cost")?;
             }
         }
     }
