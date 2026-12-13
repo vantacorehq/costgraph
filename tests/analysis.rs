@@ -119,9 +119,18 @@ fn keeps_currencies_separate_without_implicit_fx() {
 #[test]
 fn shared_allocations_conserve_every_minor_unit() {
     let weights = vec![
-        AllocationWeight { operation_id: "A".into(), weight: 7 },
-        AllocationWeight { operation_id: "B".into(), weight: 3 },
-        AllocationWeight { operation_id: "C".into(), weight: 11 },
+        AllocationWeight {
+            operation_id: "A".into(),
+            weight: 7,
+        },
+        AllocationWeight {
+            operation_id: "B".into(),
+            weight: 3,
+        },
+        AllocationWeight {
+            operation_id: "C".into(),
+            weight: 11,
+        },
     ];
 
     for amount in 1..=250 {
