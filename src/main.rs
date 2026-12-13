@@ -6,7 +6,7 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use costgraph::{analyze, AnalysisInput};
+use costgraph::{analyze, reconcile_events, AnalysisInput};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -29,6 +29,16 @@ enum Command {
         #[arg(short, long)]
         output: Option<PathBuf>,
     },
+    /// Reconcile two ledger snapshots by stable source-event ID.
+    Reconcile {
+        /// Expected or baseline ledger JSON file.
+        expected: PathBuf,
+        /// Actual or newly imported ledger JSON file.
+        actual: PathBuf,
+        /// Output JSON file. Writes to stdout when omitted.
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -41,24 +51,45 @@ fn main() -> ExitCode {
     }
 }
 
+fn read_ledger(path: &PathBuf) -> Result<AnalysisInput, Box<dyn std::error::Error>> {
+    let file = File::open(path)?;
+    Ok(serde_json::from_reader(BufReader::new(file))?)
+}
+
+fn write_json<T: serde::Serialize>(
+    value: &T,
+    output: Option<PathBuf>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    match output {
+        Some(path) => {
+            let file = File::create(path)?;
+            serde_json::to_writer_pretty(BufWriter::new(file), value)?;
+        }
+        None => {
+            let stdout = io::stdout();
+            serde_json::to_writer_pretty(stdout.lock(), value)?;
+            println!();
+        }
+    }
+    Ok(())
+}
+
 fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
     match cli.command {
         Command::Analyze { input, output } => {
-            let file = File::open(&input)?;
-            let ledger: AnalysisInput = serde_json::from_reader(BufReader::new(file))?;
+            let ledger = read_ledger(&input)?;
             let report = analyze(&ledger)?;
-
-            match output {
-                Some(path) => {
-                    let file = File::create(path)?;
-                    serde_json::to_writer_pretty(BufWriter::new(file), &report)?;
-                }
-                None => {
-                    let stdout = io::stdout();
-                    serde_json::to_writer_pretty(stdout.lock(), &report)?;
-                    println!();
-                }
-            }
+            write_json(&report, output)?;
+        }
+        Command::Reconcile {
+            expected,
+            actual,
+            output,
+        } => {
+            let expected_ledger = read_ledger(&expected)?;
+            let actual_ledger = read_ledger(&actual)?;
+            let report = reconcile_events(&expected_ledger, &actual_ledger)?;
+            write_json(&report, output)?;
         }
     }
     Ok(())
