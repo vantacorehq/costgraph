@@ -404,13 +404,17 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
     }
     let cost_categories = category_totals
         .into_iter()
-        .map(|((currency, category), (attributed_cost_minor, events, operations))| CostCategorySummary {
-            currency,
-            category,
-            attributed_cost_minor,
-            event_count: events.len(),
-            operation_count: operations.len(),
-        })
+        .map(
+            |((currency, category), (attributed_cost_minor, events, operations))| {
+                CostCategorySummary {
+                    currency,
+                    category,
+                    attributed_cost_minor,
+                    event_count: events.len(),
+                    operation_count: operations.len(),
+                }
+            },
+        )
         .collect();
 
     Ok(AnalysisReport {
