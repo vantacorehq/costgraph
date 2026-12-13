@@ -53,6 +53,19 @@ pub struct AnalysisInput {
     pub allocations: Vec<AllocationRule>,
 }
 
+/// One traceable contribution to an operation's economics.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Attribution {
+    pub event_id: String,
+    pub kind: EventKind,
+    pub source_amount_minor: i64,
+    pub attributed_amount_minor: i64,
+    #[serde(default)]
+    pub pool_id: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+}
+
 /// Calculated economics for one operation in one currency.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OperationReport {
@@ -63,6 +76,7 @@ pub struct OperationReport {
     pub allocated_cost_minor: i64,
     pub total_cost_minor: i64,
     pub net_minor: i64,
+    pub attributions: Vec<Attribution>,
 }
 
 /// Full result, sorted by operation ID and currency.
@@ -154,6 +168,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
     }
 
     let mut totals: BTreeMap<(String, String), Totals> = BTreeMap::new();
+    let mut attributions: BTreeMap<(String, String), Vec<Attribution>> = BTreeMap::new();
     let mut shared_events: BTreeMap<String, Vec<&Event>> = BTreeMap::new();
 
     for event in &input.events {
@@ -186,6 +201,17 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                             checked_add(entry.direct_cost, event.amount_minor, "direct cost")?;
                     }
                 }
+                attributions
+                    .entry((operation_id.clone(), event.currency.clone()))
+                    .or_default()
+                    .push(Attribution {
+                        event_id: event.id.clone(),
+                        kind: event.kind,
+                        source_amount_minor: event.amount_minor,
+                        attributed_amount_minor: event.amount_minor,
+                        pool_id: None,
+                        description: event.description.clone(),
+                    });
             }
             (None, Some(pool_id)) if !pool_id.is_empty() && event.kind == EventKind::Cost => {
                 shared_events
@@ -213,6 +239,17 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                     .entry((operation_id, event.currency.clone()))
                     .or_default();
                 entry.allocated_cost = checked_add(entry.allocated_cost, amount, "allocated cost")?;
+                attributions
+                    .entry((operation_id.clone(), event.currency.clone()))
+                    .or_default()
+                    .push(Attribution {
+                        event_id: event.id.clone(),
+                        kind: EventKind::Cost,
+                        source_amount_minor: event.amount_minor,
+                        attributed_amount_minor: amount,
+                        pool_id: Some(pool_id.clone()),
+                        description: event.description.clone(),
+                    });
             }
         }
     }
@@ -230,6 +267,10 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
             .revenue
             .checked_sub(total_cost)
             .ok_or(CostGraphError::Overflow("net result"))?;
+        let mut operation_attributions = attributions
+            .remove(&(operation_id.clone(), currency.clone()))
+            .unwrap_or_default();
+        operation_attributions.sort_by(|left, right| left.event_id.cmp(&right.event_id));
         operations.push(OperationReport {
             operation_id,
             currency,
@@ -238,6 +279,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
             allocated_cost_minor: value.allocated_cost,
             total_cost_minor: total_cost,
             net_minor: net,
+            attributions: operation_attributions,
         });
     }
 
