@@ -30,6 +30,14 @@ Write the report to a file:
 cargo run --release -- analyze examples/ledger.json --output report.json
 ```
 
+Compare two ledger snapshots and emit a machine-readable reconciliation report:
+
+```sh
+cargo run --release -- reconcile expected.json actual.json --output reconciliation.json
+```
+
+The command exits unsuccessfully if either ledger is invalid or cannot be read. A valid reconciliation report distinguishes missing, unexpected, and changed event IDs.
+
 ## Input model
 
 An input document contains `events` and optional `allocations`.
