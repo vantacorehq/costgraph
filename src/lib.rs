@@ -77,6 +77,7 @@ pub struct Attribution {
     pub pool_id: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
+    #[serde(default)]
     pub cost_category: Option<CostCategory>,
 }
 
