@@ -311,8 +311,11 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
             .entry(operation.currency.clone())
             .or_default();
         totals.revenue = checked_add(totals.revenue, operation.revenue_minor, "currency revenue")?;
-        totals.direct_cost =
-            checked_add(totals.direct_cost, operation.direct_cost_minor, "currency direct cost")?;
+        totals.direct_cost = checked_add(
+            totals.direct_cost,
+            operation.direct_cost_minor,
+            "currency direct cost",
+        )?;
         totals.allocated_cost = checked_add(
             totals.allocated_cost,
             operation.allocated_cost_minor,
@@ -328,7 +331,11 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
 
     let mut currencies = Vec::with_capacity(currency_totals.len());
     for (currency, totals) in currency_totals {
-        let total_cost = checked_add(totals.direct_cost, totals.allocated_cost, "currency total cost")?;
+        let total_cost = checked_add(
+            totals.direct_cost,
+            totals.allocated_cost,
+            "currency total cost",
+        )?;
         let net = totals
             .revenue
             .checked_sub(total_cost)
@@ -365,8 +372,8 @@ fn ratio_bps(numerator: i64, denominator: i64) -> Result<Option<i64>, CostGraphE
         .checked_mul(10_000)
         .ok_or(CostGraphError::Overflow("basis-point scaling"))?
         / i128::from(denominator);
-    let value = i64::try_from(scaled)
-        .map_err(|_| CostGraphError::Overflow("basis-point conversion"))?;
+    let value =
+        i64::try_from(scaled).map_err(|_| CostGraphError::Overflow("basis-point conversion"))?;
     Ok(Some(value))
 }
 
