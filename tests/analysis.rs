@@ -219,7 +219,6 @@ fn currency_rollups_never_mix_different_currencies() {
     assert_eq!(report.currencies[1].net_minor, 1_000);
 }
 
-
 #[test]
 fn reconciles_missing_unexpected_and_changed_events() {
     let expected = AnalysisInput {
