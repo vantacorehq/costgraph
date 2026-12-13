@@ -21,6 +21,8 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Validate JSON schemas
+        run: node -e "const fs=require('fs'); for (const p of ['schemas/input.schema.json','schemas/report.schema.json']) JSON.parse(fs.readFileSync(p,'utf8'));"
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
