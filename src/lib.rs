@@ -177,7 +177,8 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                     .or_default();
                 match event.kind {
                     EventKind::Revenue => {
-                        entry.revenue = checked_add(entry.revenue, event.amount_minor, "revenue")?;
+                        entry.revenue =
+                            checked_add(entry.revenue, event.amount_minor, "revenue")?;
                     }
                     EventKind::Cost => {
                         entry.direct_cost =
@@ -186,7 +187,10 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                 }
             }
             (None, Some(pool_id)) if !pool_id.is_empty() && event.kind == EventKind::Cost => {
-                shared_events.entry(pool_id.clone()).or_default().push(event);
+                shared_events
+                    .entry(pool_id.clone())
+                    .or_default()
+                    .push(event);
             }
             (None, Some(_)) if event.kind == EventKind::Revenue => {
                 return Err(CostGraphError::RevenueMustBeDirect(event.id.clone()));
@@ -246,7 +250,8 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
 }
 
 fn checked_add(left: i64, right: i64, label: &'static str) -> Result<i64, CostGraphError> {
-    left.checked_add(right).ok_or(CostGraphError::Overflow(label))
+    left.checked_add(right)
+        .ok_or(CostGraphError::Overflow(label))
 }
 
 /// Allocate an integer amount proportionally. Remainders are assigned by
@@ -270,8 +275,8 @@ fn allocate(
             .ok_or(CostGraphError::Overflow("allocation product"))?;
         let quotient = numerator / total_weight;
         let remainder = numerator % total_weight;
-        let base = i64::try_from(quotient)
-            .map_err(|_| CostGraphError::Overflow("allocation share"))?;
+        let base =
+            i64::try_from(quotient).map_err(|_| CostGraphError::Overflow("allocation share"))?;
         assigned = checked_add(assigned, base, "allocated amount")?;
         shares.push((item.operation_id.clone(), base, remainder));
     }
@@ -279,8 +284,8 @@ fn allocate(
     let leftover = amount
         .checked_sub(assigned)
         .ok_or(CostGraphError::Overflow("allocation remainder"))?;
-    let leftover = usize::try_from(leftover)
-        .map_err(|_| CostGraphError::Overflow("allocation remainder"))?;
+    let leftover =
+        usize::try_from(leftover).map_err(|_| CostGraphError::Overflow("allocation remainder"))?;
 
     let mut priority: Vec<usize> = (0..shares.len()).collect();
     priority.sort_by(|left, right| {
@@ -308,22 +313,42 @@ mod unit_tests {
     #[test]
     fn largest_remainder_is_exact_and_deterministic() {
         let weights = vec![
-            AllocationWeight { operation_id: "b".into(), weight: 1 },
-            AllocationWeight { operation_id: "a".into(), weight: 1 },
-            AllocationWeight { operation_id: "c".into(), weight: 1 },
+            AllocationWeight {
+                operation_id: "b".into(),
+                weight: 1,
+            },
+            AllocationWeight {
+                operation_id: "a".into(),
+                weight: 1,
+            },
+            AllocationWeight {
+                operation_id: "c".into(),
+                weight: 1,
+            },
         ];
         let first = allocate(10, &weights).unwrap();
         let second = allocate(10, &weights).unwrap();
         assert_eq!(first, second);
-        assert_eq!(first, vec![("a".into(), 4), ("b".into(), 3), ("c".into(), 3)]);
+        assert_eq!(
+            first,
+            vec![("a".into(), 4), ("b".into(), 3), ("c".into(), 3)]
+        );
         assert_eq!(first.iter().map(|(_, amount)| amount).sum::<i64>(), 10);
     }
 
     #[test]
     fn allocation_is_independent_of_input_order() {
-        let a = AllocationWeight { operation_id: "a".into(), weight: 7 };
-        let b = AllocationWeight { operation_id: "b".into(), weight: 3 };
-        assert_eq!(allocate(101, &[a.clone(), b.clone()]).unwrap(),
-                   allocate(101, &[b, a]).unwrap());
+        let a = AllocationWeight {
+            operation_id: "a".into(),
+            weight: 7,
+        };
+        let b = AllocationWeight {
+            operation_id: "b".into(),
+            weight: 3,
+        };
+        assert_eq!(
+            allocate(101, &[a.clone(), b.clone()]).unwrap(),
+            allocate(101, &[b, a]).unwrap()
+        );
     }
 }
