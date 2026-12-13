@@ -397,7 +397,11 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
             let entry = category_totals
                 .entry((operation.currency.clone(), category))
                 .or_insert_with(|| (0, BTreeSet::new(), BTreeSet::new()));
-            entry.0 = checked_add(entry.0, attribution.attributed_amount_minor, "category cost")?;
+            entry.0 = checked_add(
+                entry.0,
+                attribution.attributed_amount_minor,
+                "category cost",
+            )?;
             entry.1.insert(attribution.event_id.clone());
             entry.2.insert(operation.operation_id.clone());
         }
