@@ -3,24 +3,70 @@
   "$id": "https://raw.githubusercontent.com/vantacorehq/costgraph/main/schemas/fills.schema.json",
   "title": "COSTGRAPH normalized execution fills",
   "type": "object",
-  "required": ["fills"],
+  "required": [
+    "fills"
+  ],
   "additionalProperties": false,
   "properties": {
     "fills": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "operation_id", "side", "notional_minor", "currency"],
+        "required": [
+          "id",
+          "operation_id",
+          "side",
+          "notional_minor",
+          "currency"
+        ],
         "additionalProperties": false,
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "operation_id": {"type": "string", "minLength": 1},
-          "side": {"type": "string", "enum": ["buy", "sell"]},
-          "notional_minor": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807},
-          "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
-          "fee_minor": {"type": ["integer", "null"], "minimum": 1, "maximum": 9223372036854775807},
-          "fee_currency": {"type": ["string", "null"], "pattern": "^[A-Z]{3}$"},
-          "order_id": {"type": ["string", "null"], "minLength": 1}
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "notional_minor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854776000
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "fee_minor": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 9223372036854776000
+          },
+          "fee_currency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{3}$"
+          },
+          "order_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          }
         }
       }
     }
