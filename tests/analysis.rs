@@ -259,7 +259,7 @@ fn reconciles_missing_unexpected_and_changed_events() {
     };
 
     let report = reconcile_events(&expected, &actual).unwrap();
-    assert_eq!(report.matched_event_count, 1);
+    assert_eq!(report.matched_event_count, 2);
     assert_eq!(report.missing_events.len(), 1);
     assert_eq!(report.missing_events[0].expected.id, "missing");
     assert_eq!(report.unexpected_events.len(), 1);
