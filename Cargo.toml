@@ -2,7 +2,7 @@
 name = "costgraph"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.75"
+rust-version = "1.85"
 description = "Deterministic economic cost attribution engine"
 license = "MIT"
 repository = "https://github.com/vantacorehq/costgraph"
