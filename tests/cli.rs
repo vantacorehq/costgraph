@@ -142,3 +142,39 @@ fn import_csv_command_rejects_non_integer_amounts() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn import_csv_command_accepts_shared_allocation_rules() {
+    let dir = fixture_dir();
+    let input = dir.join("ledger.csv");
+    let allocations = dir.join("allocations.csv");
+    fs::write(
+        &input,
+        "id,kind,amount_minor,currency,pool_id,cost_category\\ngas,cost,101,USD,network,network_fee\\n",
+    )
+    .unwrap();
+    fs::write(
+        &allocations,
+        "pool_id,operation_id,weight\\nnetwork,op-a,1\\nnetwork,op-b,1\\n",
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("import-csv")
+        .arg(&input)
+        .arg("--allocations")
+        .arg(&allocations)
+        .output()
+        .unwrap();
+
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let ledger: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(ledger["allocations"].as_array().unwrap().len(), 1);
+    assert_eq!(ledger["allocations"][0]["weights"].as_array().unwrap().len(), 2);
+
+    fs::remove_dir_all(dir).unwrap();
+}
