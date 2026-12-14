@@ -114,6 +114,21 @@ expect_rejected(
 )
 
 
+
+expect_rejected(
+    "report.schema.json",
+    {
+        "schema_version": 1,
+        "event_count": 0,
+        "operation_count": 0,
+        "operations": [],
+        "currencies": [],
+        "cost_categories": [],
+        "unreviewed_extension": True,
+    },
+    "unknown report field",
+)
+
 validate("input.schema.json", ROOT / "examples" / "ledger.json")
 validate("fills.schema.json", ROOT / "examples" / "fills.json")
 validate("fx-rates.schema.json", ROOT / "examples" / "fx-rates.json")
