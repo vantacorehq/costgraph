@@ -95,7 +95,7 @@ pub fn convert_input_to_currency(
     let mut by_source = BTreeMap::<String, &FxRate>::new();
     let mut rate_ids = BTreeSet::new();
     for rate in rates {
-        if rate.rate_id.is_empty() {
+        if rate.rate_id.trim().is_empty() {
             return Err(FxConversionError::EmptyRateId);
         }
         if !rate_ids.insert(rate.rate_id.as_str()) {
