@@ -1,17 +1,30 @@
 use costgraph::{
-    analyze, convert_input_to_currency, AllocationRule, AllocationWeight, AnalysisInput,
-    Event, EventKind, FxConversionError, FxRate,
+    analyze, convert_input_to_currency, AllocationRule, AllocationWeight, AnalysisInput, Event,
+    EventKind, FxConversionError, FxRate,
 };
 
-fn event(id: &str, kind: EventKind, amount_minor: i64, currency: &str, operation: Option<&str>, pool: Option<&str>) -> Event {
+fn direct(id: &str, kind: EventKind, amount: i64, currency: &str) -> Event {
     Event {
         id: id.into(),
         kind,
-        amount_minor,
+        amount_minor: amount,
         currency: currency.into(),
-        operation_id: operation.map(str::to_owned),
-        pool_id: pool.map(str::to_owned),
+        operation_id: Some("op".into()),
+        pool_id: None,
         description: Some("source record".into()),
+        cost_category: None,
+    }
+}
+
+fn shared(id: &str, amount: i64, currency: &str) -> Event {
+    Event {
+        id: id.into(),
+        kind: EventKind::Cost,
+        amount_minor: amount,
+        currency: currency.into(),
+        operation_id: None,
+        pool_id: Some("infra".into()),
+        description: Some("shared source record".into()),
         cost_category: None,
     }
 }
@@ -30,16 +43,19 @@ fn rate(id: &str, from: &str, to: &str, numerator: u64, denominator: u64) -> FxR
 fn converts_multiple_currencies_with_exact_rational_rounding_and_provenance() {
     let input = AnalysisInput {
         events: vec![
-            event("usd-revenue", EventKind::Revenue, 10_000, "USD", Some("op"), None),
-            event("eur-cost", EventKind::Cost, 101, "EUR", Some("op"), None),
-            event("gbp-cost", EventKind::Cost, 50, "GBP", Some("op"), None),
+            direct("usd-revenue", EventKind::Revenue, 10_000, "USD"),
+            direct("eur-cost", EventKind::Cost, 101, "EUR"),
+            direct("gbp-cost", EventKind::Cost, 50, "GBP"),
         ],
         allocations: vec![],
     };
     let result = convert_input_to_currency(
         &input,
         "USD",
-        &[rate("eur-usd", "EUR", "USD", 3, 2), rate("gbp-usd", "GBP", "USD", 2, 1)],
+        &[
+            rate("eur-usd", "EUR", "USD", 3, 2),
+            rate("gbp-usd", "GBP", "USD", 2, 1),
+        ],
     )
     .unwrap();
 
@@ -68,27 +84,37 @@ fn converts_multiple_currencies_with_exact_rational_rounding_and_provenance() {
 #[test]
 fn converts_shared_cost_before_exact_allocation() {
     let input = AnalysisInput {
-        events: vec![
-            event("shared-eur", EventKind::Cost, 101, "EUR", None, Some("infra")),
-        ],
+        events: vec![shared("shared-eur", 101, "EUR")],
         allocations: vec![AllocationRule {
             pool_id: "infra".into(),
             weights: vec![
-                AllocationWeight { operation_id: "A".into(), weight: 1 },
-                AllocationWeight { operation_id: "B".into(), weight: 1 },
+                AllocationWeight {
+                    operation_id: "A".into(),
+                    weight: 1,
+                },
+                AllocationWeight {
+                    operation_id: "B".into(),
+                    weight: 1,
+                },
             ],
         }],
     };
-    let converted = convert_input_to_currency(&input, "USD", &[rate("eur-usd", "EUR", "USD", 3, 2)]).unwrap();
+    let converted =
+        convert_input_to_currency(&input, "USD", &[rate("eur-usd", "EUR", "USD", 3, 2)])
+            .unwrap();
     let report = analyze(&converted.input).unwrap();
-    let allocated: i64 = report.operations.iter().map(|op| op.allocated_cost_minor).sum();
+    let allocated: i64 = report
+        .operations
+        .iter()
+        .map(|operation| operation.allocated_cost_minor)
+        .sum();
     assert_eq!(allocated, 152);
 }
 
 #[test]
 fn rejects_missing_rates_and_unused_rates() {
     let input = AnalysisInput {
-        events: vec![event("eur", EventKind::Revenue, 100, "EUR", Some("A"), None)],
+        events: vec![direct("eur", EventKind::Revenue, 100, "EUR")],
         allocations: vec![],
     };
     assert_eq!(
@@ -96,15 +122,17 @@ fn rejects_missing_rates_and_unused_rates() {
         FxConversionError::MissingRate("EUR".into())
     );
     assert_eq!(
-        convert_input_to_currency(&input, "USD", &[rate("unused", "GBP", "USD", 1, 1)]).unwrap_err(),
+        convert_input_to_currency(&input, "USD", &[rate("unused", "GBP", "USD", 1, 1)])
+            .unwrap_err(),
         FxConversionError::MissingRate("EUR".into())
     );
     let usd_only = AnalysisInput {
-        events: vec![event("usd", EventKind::Revenue, 100, "USD", Some("A"), None)],
+        events: vec![direct("usd", EventKind::Revenue, 100, "USD")],
         allocations: vec![],
     };
     assert_eq!(
-        convert_input_to_currency(&usd_only, "USD", &[rate("unused", "EUR", "USD", 1, 1)]).unwrap_err(),
+        convert_input_to_currency(&usd_only, "USD", &[rate("unused", "EUR", "USD", 1, 1)])
+            .unwrap_err(),
         FxConversionError::UnusedRate("unused".into())
     );
 }
@@ -112,19 +140,24 @@ fn rejects_missing_rates_and_unused_rates() {
 #[test]
 fn rejects_duplicate_rates_and_non_direct_targets() {
     let input = AnalysisInput {
-        events: vec![event("eur", EventKind::Revenue, 100, "EUR", Some("A"), None)],
+        events: vec![direct("eur", EventKind::Revenue, 100, "EUR")],
         allocations: vec![],
     };
     assert_eq!(
         convert_input_to_currency(
             &input,
             "USD",
-            &[rate("one", "EUR", "USD", 1, 1), rate("two", "EUR", "USD", 2, 1)],
-        ).unwrap_err(),
+            &[
+                rate("one", "EUR", "USD", 1, 1),
+                rate("two", "EUR", "USD", 2, 1),
+            ],
+        )
+        .unwrap_err(),
         FxConversionError::DuplicateSourceCurrency("EUR".into())
     );
     assert_eq!(
-        convert_input_to_currency(&input, "USD", &[rate("eur-gbp", "EUR", "GBP", 1, 1)]).unwrap_err(),
+        convert_input_to_currency(&input, "USD", &[rate("eur-gbp", "EUR", "GBP", 1, 1)])
+            .unwrap_err(),
         FxConversionError::WrongRateTarget("eur-gbp".into())
     );
 }
@@ -132,20 +165,26 @@ fn rejects_duplicate_rates_and_non_direct_targets() {
 #[test]
 fn rejects_zero_rounding_and_overflow() {
     let small = AnalysisInput {
-        events: vec![event("tiny", EventKind::Cost, 1, "EUR", Some("A"), None)],
+        events: vec![direct("tiny", EventKind::Cost, 1, "EUR")],
         allocations: vec![],
     };
     assert_eq!(
-        convert_input_to_currency(&small, "USD", &[rate("tiny-rate", "EUR", "USD", 1, 10)]).unwrap_err(),
+        convert_input_to_currency(&small, "USD", &[rate("tiny-rate", "EUR", "USD", 1, 10)])
+            .unwrap_err(),
         FxConversionError::RoundsToZero("tiny".into())
     );
 
     let large = AnalysisInput {
-        events: vec![event("large", EventKind::Revenue, i64::MAX, "EUR", Some("A"), None)],
+        events: vec![direct("large", EventKind::Revenue, i64::MAX, "EUR")],
         allocations: vec![],
     };
     assert_eq!(
-        convert_input_to_currency(&large, "USD", &[rate("large-rate", "EUR", "USD", u64::MAX, 1)]).unwrap_err(),
+        convert_input_to_currency(
+            &large,
+            "USD",
+            &[rate("large-rate", "EUR", "USD", u64::MAX, 1)],
+        )
+        .unwrap_err(),
         FxConversionError::AmountOverflow("large".into())
     );
 }
@@ -153,11 +192,12 @@ fn rejects_zero_rounding_and_overflow() {
 #[test]
 fn rejects_invalid_currency_rate_id_and_zero_ratio() {
     let input = AnalysisInput {
-        events: vec![event("eur", EventKind::Revenue, 100, "EUR", Some("A"), None)],
+        events: vec![direct("eur", EventKind::Revenue, 100, "EUR")],
         allocations: vec![],
     };
     assert_eq!(
-        convert_input_to_currency(&input, "usd", &[rate("eur-usd", "EUR", "USD", 1, 1)]).unwrap_err(),
+        convert_input_to_currency(&input, "usd", &[rate("eur-usd", "EUR", "USD", 1, 1)])
+            .unwrap_err(),
         FxConversionError::InvalidReportingCurrency
     );
     assert_eq!(
@@ -165,7 +205,8 @@ fn rejects_invalid_currency_rate_id_and_zero_ratio() {
         FxConversionError::EmptyRateId
     );
     assert_eq!(
-        convert_input_to_currency(&input, "USD", &[rate("zero", "EUR", "USD", 0, 1)]).unwrap_err(),
+        convert_input_to_currency(&input, "USD", &[rate("zero", "EUR", "USD", 0, 1)])
+            .unwrap_err(),
         FxConversionError::NonPositiveRate("zero".into())
     );
 }
