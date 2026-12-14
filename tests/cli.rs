@@ -371,3 +371,62 @@ fn converted_fx_document_flows_directly_into_analysis() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn import_fills_command_emits_validated_trade_ledger() {
+    let dir = fixture_dir();
+    let input = dir.join("fills.json");
+    fs::write(
+        &input,
+        r#"{"fills":[
+            {"id":"buy-1","operation_id":"arb-1","side":"buy","notional_minor":10000,"currency":"USD","fee_minor":10},
+            {"id":"sell-1","operation_id":"arb-1","side":"sell","notional_minor":10500,"currency":"USD","fee_minor":11}
+        ]}"#,
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("import-fills")
+        .arg(&input)
+        .output()
+        .unwrap();
+
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let ledger: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(ledger["events"].as_array().unwrap().len(), 4);
+    assert_eq!(ledger["events"][0]["id"], "fill:buy-1:notional");
+    assert_eq!(ledger["events"][0]["kind"], "cost");
+    assert_eq!(ledger["events"][1]["cost_category"], "exchange_fee");
+    assert_eq!(ledger["events"][2]["kind"], "revenue");
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn import_fills_command_rejects_duplicate_execution_ids() {
+    let dir = fixture_dir();
+    let input = dir.join("fills.json");
+    fs::write(
+        &input,
+        r#"{"fills":[
+            {"id":"same","operation_id":"arb-1","side":"buy","notional_minor":100,"currency":"USD"},
+            {"id":"same","operation_id":"arb-1","side":"sell","notional_minor":110,"currency":"USD"}
+        ]}"#,
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("import-fills")
+        .arg(&input)
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("duplicate fill ID"));
+
+    fs::remove_dir_all(dir).unwrap();
+}
