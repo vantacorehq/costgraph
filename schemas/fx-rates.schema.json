@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "COSTGRAPH explicit FX rates",
+  "type": "object",
+  "required": ["rates"],
+  "properties": {
+    "rates": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/rate" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "rate": {
+      "type": "object",
+      "required": ["rate_id", "from_currency", "to_currency", "numerator", "denominator"],
+      "properties": {
+        "rate_id": { "type": "string", "minLength": 1 },
+        "from_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "to_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "numerator": { "type": "integer", "minimum": 1 },
+        "denominator": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}
