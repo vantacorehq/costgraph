@@ -216,12 +216,7 @@ fn rejects_whitespace_only_fx_rate_ids() {
         allocations: vec![],
     };
     assert_eq!(
-        convert_input_to_currency(
-            &input,
-            "USD",
-            &[rate("  ", "EUR", "USD", 1, 1)]
-        )
-        .unwrap_err(),
+        convert_input_to_currency(&input, "USD", &[rate("  ", "EUR", "USD", 1, 1)]).unwrap_err(),
         FxConversionError::EmptyRateId
     );
 }
