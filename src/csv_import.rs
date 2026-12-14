@@ -34,6 +34,30 @@ pub enum CsvImportError {
 /// Optional headers: `operation_id,pool_id,description,cost_category`.
 /// Amounts are integer minor units; decimal or floating-point amounts are rejected.
 pub fn read_csv<R: Read>(reader: R) -> Result<AnalysisInput, CsvImportError> {
+    let input = AnalysisInput {
+        events: parse_events(reader)?,
+        allocations: Vec::new(),
+    };
+    analyze(&input)?;
+    Ok(input)
+}
+
+/// Parse events and weighted allocation rules from separate canonical CSV files.
+///
+/// Allocation headers: `pool_id,operation_id,weight`.
+pub fn read_csv_with_allocations<R: Read, A: Read>(
+    events_reader: R,
+    allocations_reader: A,
+) -> Result<AnalysisInput, CsvImportError> {
+    let input = AnalysisInput {
+        events: parse_events(events_reader)?,
+        allocations: parse_allocations(allocations_reader)?,
+    };
+    analyze(&input)?;
+    Ok(input)
+}
+
+fn parse_events<R: Read>(reader: R) -> Result<Vec<Event>, CsvImportError> {
     let mut csv = ReaderBuilder::new()
         .trim(csv::Trim::All)
         .flexible(false)
@@ -68,16 +92,72 @@ pub fn read_csv<R: Read>(reader: R) -> Result<AnalysisInput, CsvImportError> {
     let mut events = Vec::new();
     for (offset, record) in csv.records().enumerate() {
         let row = offset + 2;
-        let record = record?;
-        events.push(parse_event(&record, &indexes, row)?);
+        events.push(parse_event(&record?, &indexes, row)?);
+    }
+    Ok(events)
+}
+
+fn parse_allocations<R: Read>(reader: R) -> Result<Vec<crate::AllocationRule>, CsvImportError> {
+    let mut csv = ReaderBuilder::new()
+        .trim(csv::Trim::All)
+        .flexible(false)
+        .from_reader(reader);
+    let headers = csv.headers()?.clone();
+    let expected = ["pool_id", "operation_id", "weight"];
+    let mut indexes = std::collections::BTreeMap::new();
+    for (index, header) in headers.iter().enumerate() {
+        if !expected.contains(&header) {
+            return Err(CsvImportError::UnknownColumn(header.to_owned()));
+        }
+        if indexes.insert(header, index).is_some() {
+            return Err(CsvImportError::DuplicateColumn(header.to_owned()));
+        }
+    }
+    for required in expected {
+        if !indexes.contains_key(required) {
+            return Err(CsvImportError::MissingColumn(required));
+        }
     }
 
-    let input = AnalysisInput {
-        events,
-        allocations: Vec::new(),
-    };
-    analyze(&input)?;
-    Ok(input)
+    let mut pools: std::collections::BTreeMap<String, Vec<crate::AllocationWeight>> =
+        std::collections::BTreeMap::new();
+    for (offset, record) in csv.records().enumerate() {
+        let row = offset + 2;
+        let record = record?;
+        let get = |name: &str| {
+            indexes
+                .get(name)
+                .and_then(|index| record.get(*index))
+                .unwrap_or("")
+        };
+        let pool_id = get("pool_id");
+        let operation_id = get("operation_id");
+        if pool_id.is_empty() || operation_id.is_empty() {
+            return Err(CsvImportError::InvalidField {
+                row,
+                column: if pool_id.is_empty() { "pool_id" } else { "operation_id" },
+                message: "value must not be empty".into(),
+            });
+        }
+        let weight = get("weight").parse::<u64>().map_err(|error| {
+            CsvImportError::InvalidField {
+                row,
+                column: "weight",
+                message: format!("expected a positive integer weight: {error}"),
+            }
+        })?;
+        pools
+            .entry(pool_id.to_owned())
+            .or_default()
+            .push(crate::AllocationWeight {
+                operation_id: operation_id.to_owned(),
+                weight,
+            });
+    }
+    Ok(pools
+        .into_iter()
+        .map(|(pool_id, weights)| crate::AllocationRule { pool_id, weights })
+        .collect())
 }
 
 fn parse_event(
