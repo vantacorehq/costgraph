@@ -535,15 +535,17 @@ pub fn reconcile_events(
             None => missing_events.push(MissingEvent {
                 expected: (*expected_event).clone(),
             }),
-            Some(actual_event) if *actual_event == *expected_event => {
+            Some(actual_event) => {
                 matched_event_count = matched_event_count
                     .checked_add(1)
                     .ok_or(CostGraphError::Overflow("matched event count"))?;
+                if *actual_event != *expected_event {
+                    changed_events.push(ChangedEvent {
+                        expected: (*expected_event).clone(),
+                        actual: (*actual_event).clone(),
+                    });
+                }
             }
-            Some(actual_event) => changed_events.push(ChangedEvent {
-                expected: (*expected_event).clone(),
-                actual: (*actual_event).clone(),
-            }),
         }
     }
 
@@ -827,5 +829,46 @@ mod unit_tests {
             allocate(101, &[a.clone(), b.clone()]).unwrap(),
             allocate(101, &[b, a]).unwrap()
         );
+    }
+}
+
+#[cfg(test)]
+mod reconciliation_tests {
+    use super::*;
+
+    fn event(id: &str, amount_minor: i64) -> Event {
+        Event {
+            id: id.into(),
+            kind: EventKind::Revenue,
+            amount_minor,
+            currency: "USD".into(),
+            operation_id: Some("operation-1".into()),
+            pool_id: None,
+            description: None,
+            cost_category: None,
+        }
+    }
+
+    #[test]
+    fn matched_count_includes_changed_events_with_the_same_stable_id() {
+        let expected = AnalysisInput {
+            events: vec![event("changed", 100), event("missing", 50)],
+            allocations: vec![],
+        };
+        let actual = AnalysisInput {
+            events: vec![event("changed", 125), event("unexpected", 75)],
+            allocations: vec![],
+        };
+
+        let report = reconcile_events(&expected, &actual).unwrap();
+
+        assert_eq!(report.matched_event_count, 1);
+        assert_eq!(report.changed_events.len(), 1);
+        assert_eq!(report.changed_events[0].expected.id, "changed");
+        assert_eq!(report.changed_events[0].actual.amount_minor, 125);
+        assert_eq!(report.missing_events.len(), 1);
+        assert_eq!(report.missing_events[0].expected.id, "missing");
+        assert_eq!(report.unexpected_events.len(), 1);
+        assert_eq!(report.unexpected_events[0].actual.id, "unexpected");
     }
 }
