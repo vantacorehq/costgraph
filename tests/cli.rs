@@ -314,3 +314,60 @@ fn convert_fx_command_rejects_missing_currency_rates() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn converted_fx_document_flows_directly_into_analysis() {
+    let dir = fixture_dir();
+    let input = dir.join("ledger.json");
+    let rates = dir.join("rates.json");
+    let converted = dir.join("converted.json");
+
+    fs::write(
+        &input,
+        r#"{"events":[
+            {"id":"revenue-eur","kind":"revenue","amount_minor":101,"currency":"EUR","operation_id":"op-1"},
+            {"id":"fee-usd","kind":"cost","amount_minor":20,"currency":"USD","operation_id":"op-1"}
+        ]}"#,
+    )
+    .unwrap();
+    fs::write(
+        &rates,
+        r#"{"rates":[{"rate_id":"eur-usd-close","from_currency":"EUR","to_currency":"USD","numerator":3,"denominator":2}]}"#,
+    )
+    .unwrap();
+
+    let conversion = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("convert-fx")
+        .arg(&input)
+        .arg(&rates)
+        .arg("--reporting-currency")
+        .arg("USD")
+        .arg("--output")
+        .arg(&converted)
+        .output()
+        .unwrap();
+    assert!(
+        conversion.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&conversion.stderr)
+    );
+
+    let analysis = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("analyze")
+        .arg(&converted)
+        .output()
+        .unwrap();
+    assert!(
+        analysis.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&analysis.stderr)
+    );
+
+    let report: serde_json::Value = serde_json::from_slice(&analysis.stdout).unwrap();
+    assert_eq!(report["operations"][0]["currency"], "USD");
+    assert_eq!(report["operations"][0]["revenue_minor"], 152);
+    assert_eq!(report["operations"][0]["direct_cost_minor"], 20);
+    assert_eq!(report["operations"][0]["net_minor"], 132);
+
+    fs::remove_dir_all(dir).unwrap();
+}
