@@ -3,7 +3,7 @@
   "$id": "https://raw.githubusercontent.com/vantacorehq/costgraph/main/schemas/reconciliation.schema.json",
   "title": "COSTGRAPH event reconciliation report",
   "type": "object",
-  "required": ["schema_version", "matched_event_count", "missing_events", "unexpected_events", "changed_events"],
+  "required": ["schema_version", "matched_event_count", "missing_events", "unexpected_events", "changed_events", "currency_impacts"],
   "properties": {
     "schema_version": { "const": 1 },
     "matched_event_count": { "type": "integer", "minimum": 0 },
@@ -36,9 +36,28 @@
         },
         "additionalProperties": false
       }
+    },
+    "currency_impacts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/currencyImpact" }
     }
   },
   "$defs": {
+    "currencyImpact": {
+      "type": "object",
+      "required": ["currency", "expected_revenue_minor", "expected_cost_minor", "expected_net_minor", "actual_revenue_minor", "actual_cost_minor", "actual_net_minor", "net_delta_minor"],
+      "properties": {
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "expected_revenue_minor": { "type": "integer", "minimum": 0 },
+        "expected_cost_minor": { "type": "integer", "minimum": 0 },
+        "expected_net_minor": { "type": "integer" },
+        "actual_revenue_minor": { "type": "integer", "minimum": 0 },
+        "actual_cost_minor": { "type": "integer", "minimum": 0 },
+        "actual_net_minor": { "type": "integer" },
+        "net_delta_minor": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
     "event": {
       "type": "object",
       "required": ["id", "kind", "amount_minor", "currency", "operation_id", "pool_id", "description", "cost_category"],
