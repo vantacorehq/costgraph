@@ -32,7 +32,7 @@ def validate(schema_name: str, document_path: Path) -> None:
     validator = Draft202012Validator(schema, registry=registry)
     errors = sorted(
         validator.iter_errors(instance),
-        key=lambda error: (list(error.absolute_path), error.message),
+        key=lambda error: (tuple(map(str, error.absolute_path)), error.message),
     )
     if errors:
         details = "; ".join(
