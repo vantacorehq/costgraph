@@ -44,8 +44,8 @@ pub enum FillImportError {
     NonPositiveNotional(String),
     #[error("fill {0} has an invalid currency code")]
     InvalidCurrency(String),
-    #[error("fill {0} has a non-positive fee")]
-    NonPositiveFee(String),
+    #[error("fill {0} has a negative fee")]
+    NegativeFee(String),
     #[error("fill {0} specifies a fee currency without a fee amount")]
     FeeCurrencyWithoutFee(String),
     #[error("fill {0} has an invalid fee currency")]
@@ -86,7 +86,7 @@ pub fn fills_to_input(fills: &[TradeFill]) -> Result<AnalysisInput, FillImportEr
         if fill.fee_minor.is_none() && fill.fee_currency.is_some() {
             return Err(FillImportError::FeeCurrencyWithoutFee(fill.id.clone()));
         }
-        if let Some(fee) = fill.fee_minor {
+        if let Some(fee) = fill.fee_minor.filter(|fee| *fee > 0) {
             if fee <= 0 {
                 return Err(FillImportError::NonPositiveFee(fill.id.clone()));
             }
