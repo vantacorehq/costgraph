@@ -91,3 +91,54 @@ fn reconcile_command_rejects_invalid_input() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn import_csv_command_emits_validated_json_ledger() {
+    let dir = fixture_dir();
+    let input = dir.join("ledger.csv");
+    fs::write(
+        &input,
+        "id,kind,amount_minor,currency,operation_id,cost_category\\nfee-1,cost,125,USD,op-1,exchange_fee\\nrev-1,revenue,5000,USD,op-1,\\n",
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("import-csv")
+        .arg(&input)
+        .output()
+        .unwrap();
+
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let ledger: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(ledger["events"][0]["id"], "fee-1");
+    assert_eq!(ledger["events"][0]["cost_category"], "exchange_fee");
+    assert_eq!(ledger["events"][1]["kind"], "revenue");
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn import_csv_command_rejects_non_integer_amounts() {
+    let dir = fixture_dir();
+    let input = dir.join("invalid.csv");
+    fs::write(
+        &input,
+        "id,kind,amount_minor,currency,operation_id\\nfee-1,cost,1.25,USD,op-1\\n",
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("import-csv")
+        .arg(&input)
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("amount_minor"));
+
+    fs::remove_dir_all(dir).unwrap();
+}
