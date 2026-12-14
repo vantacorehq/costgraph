@@ -23,6 +23,7 @@ pub struct FxRate {
 
 /// Provenance for one converted source event.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FxConversionRecord {
     pub event_id: String,
     pub rate_id: String,
@@ -36,6 +37,7 @@ pub struct FxConversionRecord {
 
 /// Converted ledger plus a record for every event whose currency changed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FxConversionResult {
     pub reporting_currency: String,
     pub input: AnalysisInput,
