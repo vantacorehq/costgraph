@@ -105,3 +105,14 @@ fn generated_event_ids_are_stable_and_fill_specific() {
     assert_eq!(input.events[0].id, "fill:execution-42:notional");
     assert_eq!(input.events[1].id, "fill:execution-42:fee");
 }
+
+#[test]
+fn fill_conversion_is_independent_of_input_order() {
+    let first = fill("z-fill", FillSide::Sell, 500);
+    let second = fill("a-fill", FillSide::Buy, 300);
+
+    let forward = fills_to_input(&[first.clone(), second.clone()]).unwrap();
+    let reverse = fills_to_input(&[second, first]).unwrap();
+
+    assert_eq!(forward, reverse);
+}
