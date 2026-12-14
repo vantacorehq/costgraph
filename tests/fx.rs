@@ -100,8 +100,7 @@ fn converts_shared_cost_before_exact_allocation() {
         }],
     };
     let converted =
-        convert_input_to_currency(&input, "USD", &[rate("eur-usd", "EUR", "USD", 3, 2)])
-            .unwrap();
+        convert_input_to_currency(&input, "USD", &[rate("eur-usd", "EUR", "USD", 3, 2)]).unwrap();
     let report = analyze(&converted.input).unwrap();
     let allocated: i64 = report
         .operations
@@ -205,8 +204,7 @@ fn rejects_invalid_currency_rate_id_and_zero_ratio() {
         FxConversionError::EmptyRateId
     );
     assert_eq!(
-        convert_input_to_currency(&input, "USD", &[rate("zero", "EUR", "USD", 0, 1)])
-            .unwrap_err(),
+        convert_input_to_currency(&input, "USD", &[rate("zero", "EUR", "USD", 0, 1)]).unwrap_err(),
         FxConversionError::NonPositiveRate("zero".into())
     );
 }
