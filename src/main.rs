@@ -96,8 +96,12 @@ fn read_ledger(path: &Path) -> Result<AnalysisInput, Box<dyn std::error::Error>>
 fn read_analysis_input(path: &Path) -> Result<AnalysisInput, Box<dyn std::error::Error>> {
     let file = File::open(path)?;
     let document: serde_json::Value = serde_json::from_reader(BufReader::new(file))?;
-    let input = document.get("input").cloned().unwrap_or(document);
-    Ok(serde_json::from_value(input)?)
+    if document.get("input").is_some() {
+        let converted: costgraph::FxConversionResult = serde_json::from_value(document)?;
+        Ok(converted.input)
+    } else {
+        Ok(serde_json::from_value(document)?)
+    }
 }
 
 fn read_fx_rates(path: &Path) -> Result<Vec<FxRate>, Box<dyn std::error::Error>> {
