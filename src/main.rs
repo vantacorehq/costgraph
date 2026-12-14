@@ -7,8 +7,8 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use costgraph::{
-    analyze, convert_input_to_currency, read_csv, read_csv_with_allocations, reconcile_events,
-    fills_to_input, AnalysisInput, FxRate, TradeFill,
+    analyze, convert_input_to_currency, fills_to_input, read_csv, read_csv_with_allocations,
+    reconcile_events, AnalysisInput, FxRate, TradeFill,
 };
 
 #[derive(Debug, Parser)]
