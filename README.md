@@ -62,7 +62,7 @@ Compare two ledger snapshots and emit a machine-readable reconciliation report:
 cargo run --release -- reconcile expected.json actual.json --output reconciliation.json
 ```
 
-The command exits unsuccessfully if either ledger is invalid or cannot be read. A valid reconciliation report distinguishes missing, unexpected, and changed event IDs.
+The command exits unsuccessfully if either ledger is invalid or cannot be read. A valid reconciliation report distinguishes missing, unexpected, and changed event IDs. `matched_event_count` counts stable IDs present in both snapshots, including events that are also listed as changed.
 
 ## Input model
 
