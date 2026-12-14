@@ -17,7 +17,6 @@ pub enum FillSide {
 
 /// One normalized execution fill. Amounts are integer minor units.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct TradeFill {
     pub id: String,
     pub operation_id: String,
@@ -58,9 +57,10 @@ pub enum FillImportError {
 /// Convert normalized fills into auditable revenue and cost events.
 ///
 /// Buy notional is a cost; sell notional is revenue. A positive fee becomes a
-/// separate exchange-fee cost event. When fee_currency is omitted, the fee is
-/// denominated in the fill's quote currency. Callers provide notional in minor
-/// units; this adapter does not infer prices or quantities.
+/// separate exchange-fee cost event. A zero fee is valid and creates no event.
+/// When fee_currency is omitted, the fee is denominated in the fill's quote
+/// currency. Callers provide notional in minor units; this adapter does not
+/// infer prices or quantities.
 pub fn fills_to_input(fills: &[TradeFill]) -> Result<AnalysisInput, FillImportError> {
     let mut ids = BTreeSet::new();
     let mut events = Vec::with_capacity(fills.len().saturating_mul(2));
@@ -87,9 +87,9 @@ pub fn fills_to_input(fills: &[TradeFill]) -> Result<AnalysisInput, FillImportEr
         if fill.fee_minor.is_none() && fill.fee_currency.is_some() {
             return Err(FillImportError::FeeCurrencyWithoutFee(fill.id.clone()));
         }
-        if let Some(fee) = fill.fee_minor.filter(|fee| *fee > 0) {
-            if fee <= 0 {
-                return Err(FillImportError::NonPositiveFee(fill.id.clone()));
+        if let Some(fee) = fill.fee_minor {
+            if fee < 0 {
+                return Err(FillImportError::NegativeFee(fill.id.clone()));
             }
             if fill
                 .fee_currency
@@ -121,7 +121,7 @@ pub fn fills_to_input(fills: &[TradeFill]) -> Result<AnalysisInput, FillImportEr
             cost_category: None,
         });
 
-        if let Some(fee) = fill.fee_minor {
+        if let Some(fee) = fill.fee_minor.filter(|fee| *fee > 0) {
             events.push(Event {
                 id: format!("fill:{}:fee", fill.id),
                 kind: EventKind::Cost,
