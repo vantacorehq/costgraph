@@ -29,7 +29,18 @@ enum Command {
         #[arg(short, long)]
         output: Option<PathBuf>,
     },
-    /// Import a canonical COSTGRAPH CSV ledger and emit normalized JSON.\n    ImportCsv {\n        /// Input CSV file.\n        input: PathBuf,\n        /// Optional weighted allocation-rules CSV file.\n        #[arg(long)]\n        allocations: Option<PathBuf>,\n        /// Output JSON file. Writes to stdout when omitted.\n        #[arg(short, long)]\n        output: Option<PathBuf>,\n    },\n    /// Reconcile two ledger snapshots by stable source-event ID.
+    /// Import a canonical COSTGRAPH CSV ledger and emit normalized JSON.
+    ImportCsv {
+        /// Input CSV file.
+        input: PathBuf,
+        /// Optional weighted allocation-rules CSV file.
+        #[arg(long)]
+        allocations: Option<PathBuf>,
+        /// Output JSON file. Writes to stdout when omitted.
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+    /// Reconcile two ledger snapshots by stable source-event ID.
     Reconcile {
         /// Expected or baseline ledger JSON file.
         expected: PathBuf,
@@ -80,6 +91,21 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let ledger = read_ledger(&input)?;
             let report = analyze(&ledger)?;
             write_json(&report, output)?;
+        }
+        Command::ImportCsv {
+            input,
+            allocations,
+            output,
+        } => {
+            let file = File::open(input)?;
+            let ledger = match allocations {
+                Some(path) => {
+                    let allocation_file = File::open(path)?;
+                    read_csv_with_allocations(BufReader::new(file), BufReader::new(allocation_file))?
+                }
+                None => read_csv(BufReader::new(file))?,
+            };
+            write_json(&ledger, output)?;
         }
         Command::Reconcile {
             expected,
