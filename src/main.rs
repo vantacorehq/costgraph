@@ -1,6 +1,6 @@
 use std::{
     fs::File,
-    io::{self, BufReader, BufWriter},
+    io::{self, BufReader, BufWriter, Write},
     path::{Path, PathBuf},
     process::ExitCode,
 };
@@ -73,8 +73,19 @@ fn write_json<T: serde::Serialize>(
 ) -> Result<(), Box<dyn std::error::Error>> {
     match output {
         Some(path) => {
-            let file = File::create(path)?;
-            serde_json::to_writer_pretty(BufWriter::new(file), value)?;
+            let parent = path
+                .parent()
+                .filter(|parent| !parent.as_os_str().is_empty())
+                .unwrap_or_else(|| Path::new("."));
+            let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
+            {
+                let mut writer = BufWriter::new(temporary.as_file_mut());
+                serde_json::to_writer_pretty(&mut writer, value)?;
+                writer.write_all(b"\\n")?;
+                writer.flush()?;
+            }
+            temporary.as_file().sync_all()?;
+            temporary.persist(path)?;
         }
         None => {
             let stdout = io::stdout();
