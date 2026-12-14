@@ -431,7 +431,6 @@ fn import_fills_command_rejects_duplicate_execution_ids() {
     fs::remove_dir_all(dir).unwrap();
 }
 
-
 #[test]
 fn import_fills_command_orders_events_by_fill_id() {
     let dir = fixture_dir();
