@@ -294,7 +294,7 @@ fn reconciliation_rejects_invalid_ledgers() {
 fn reconciliation_reports_currency_level_economic_impact() {
     let mut expected_eur = event("eur-cost", EventKind::Cost, 25, Some("A"), None);
     expected_eur.currency = "EUR".into();
-    let mut expected = AnalysisInput {
+    let expected = AnalysisInput {
         events: vec![
             event("revenue", EventKind::Revenue, 1_000, Some("A"), None),
             event("direct-fee", EventKind::Cost, 100, Some("A"), None),
@@ -309,7 +309,7 @@ fn reconciliation_reports_currency_level_economic_impact() {
             ],
         }],
     };
-    let mut actual = AnalysisInput {
+    let actual = AnalysisInput {
         events: vec![
             event("revenue", EventKind::Revenue, 1_200, Some("A"), None),
             event("direct-fee", EventKind::Cost, 120, Some("A"), None),
@@ -337,7 +337,4 @@ fn reconciliation_reports_currency_level_economic_impact() {
     assert_eq!(eur.actual_net_minor, 0);
     assert_eq!(eur.net_delta_minor, 25);
 
-    // Keep the test inputs immutable in intent: reconciliation must not mutate either ledger.
-    expected.events.sort_by(|left, right| left.id.cmp(&right.id));
-    actual.events.sort_by(|left, right| left.id.cmp(&right.id));
 }
