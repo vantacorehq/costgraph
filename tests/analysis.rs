@@ -288,3 +288,56 @@ fn reconciliation_rejects_invalid_ledgers() {
     };
     assert!(reconcile_events(&valid, &invalid).is_err());
 }
+
+
+#[test]
+fn reconciliation_reports_currency_level_economic_impact() {
+    let mut expected_eur = event("eur-cost", EventKind::Cost, 25, Some("A"), None);
+    expected_eur.currency = "EUR".into();
+    let mut expected = AnalysisInput {
+        events: vec![
+            event("revenue", EventKind::Revenue, 1_000, Some("A"), None),
+            event("direct-fee", EventKind::Cost, 100, Some("A"), None),
+            event("shared-fee", EventKind::Cost, 40, None, Some("overhead")),
+            expected_eur,
+        ],
+        allocations: vec![AllocationRule {
+            pool_id: "overhead".into(),
+            weights: vec![
+                AllocationWeight { operation_id: "A".into(), weight: 1 },
+                AllocationWeight { operation_id: "B".into(), weight: 1 },
+            ],
+        }],
+    };
+    let mut actual = AnalysisInput {
+        events: vec![
+            event("revenue", EventKind::Revenue, 1_200, Some("A"), None),
+            event("direct-fee", EventKind::Cost, 120, Some("A"), None),
+            event("shared-fee", EventKind::Cost, 60, None, Some("overhead")),
+        ],
+        allocations: expected.allocations.clone(),
+    };
+
+    let report = reconcile_events(&expected, &actual).unwrap();
+    assert_eq!(report.currency_impacts.len(), 2);
+
+    let usd = &report.currency_impacts[1];
+    assert_eq!(usd.currency, "USD");
+    assert_eq!(usd.expected_revenue_minor, 1_000);
+    assert_eq!(usd.expected_cost_minor, 140);
+    assert_eq!(usd.expected_net_minor, 860);
+    assert_eq!(usd.actual_revenue_minor, 1_200);
+    assert_eq!(usd.actual_cost_minor, 180);
+    assert_eq!(usd.actual_net_minor, 1_020);
+    assert_eq!(usd.net_delta_minor, 160);
+
+    let eur = &report.currency_impacts[0];
+    assert_eq!(eur.currency, "EUR");
+    assert_eq!(eur.expected_net_minor, -25);
+    assert_eq!(eur.actual_net_minor, 0);
+    assert_eq!(eur.net_delta_minor, 25);
+
+    // Keep the test inputs immutable in intent: reconciliation must not mutate either ledger.
+    expected.events.sort_by(|left, right| left.id.cmp(&right.id));
+    actual.events.sort_by(|left, right| left.id.cmp(&right.id));
+}
