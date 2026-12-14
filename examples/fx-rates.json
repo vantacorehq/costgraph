@@ -1,0 +1,11 @@
+{
+  "rates": [
+    {
+      "rate_id": "eur-usd-example",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "numerator": 108,
+      "denominator": 100
+    }
+  ]
+}
