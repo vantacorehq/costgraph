@@ -117,3 +117,18 @@ fn fill_conversion_is_independent_of_input_order() {
 
     assert_eq!(forward, reverse);
 }
+
+#[test]
+fn rejects_whitespace_only_fill_identifiers() {
+    let mut fill = sample_fill(FillSide::Buy);
+    fill.id = "   ".into();
+    assert!(fills_to_input(&[fill]).is_err());
+
+    let mut fill = sample_fill(FillSide::Buy);
+    fill.operation_id = "  ".into();
+    assert!(fills_to_input(&[fill]).is_err());
+
+    let mut fill = sample_fill(FillSide::Buy);
+    fill.order_id = Some(" ".into());
+    assert!(fills_to_input(&[fill]).is_err());
+}
