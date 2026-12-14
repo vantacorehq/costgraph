@@ -431,7 +431,11 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                     category,
                     attributed_cost_minor,
                     event_count: events.len(),
-                    operation_count: operations.len(),
+                    operation_count: operations
+            .iter()
+            .map(|operation| operation.operation_id.as_str())
+            .collect::<BTreeSet<_>>()
+            .len(),
                 }
             },
         )
