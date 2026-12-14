@@ -10,7 +10,7 @@ COSTGRAPH turns financial and operational events into explainable operation-leve
 - Allocates shared cost pools using explicit weighted rules.
 - Uses integer minor units; no floating-point monetary arithmetic.
 - Uses deterministic largest-remainder allocation, preserving every minor unit.
-- Keeps currencies separate rather than applying implicit FX rates.
+- Keeps currencies separate by default and supports explicit, auditable FX normalization with rational rates.
 - Rejects duplicate event IDs, ambiguous targets, invalid currencies, missing rules, and arithmetic overflow.
 - Produces stable, sorted JSON reports.
 - Reconciles two valid ledgers by stable event ID, identifying missing, unexpected, and changed source events.
@@ -103,6 +103,32 @@ println!("changed: {}", diff.changed_events.len());
 
 Events are matched by stable `id`. A same-ID event with any changed field is reported as changed; IDs found on only one side are reported as missing or unexpected. Both ledgers must pass normal COSTGRAPH validation first. The comparison is event-level: allocation-rule changes are not included in this diff. The report also includes a per-currency economic impact summary: expected and actual revenue, source costs, net result, and the net delta (actual minus expected). Shared-pool costs are counted once at source in this comparison; allocation rules are intentionally excluded from the event-level diff. Currencies are never combined. The output contract is [schemas/reconciliation.schema.json](schemas/reconciliation.schema.json).
 
+## Explicit FX normalization
+
+FX conversion is an opt-in preprocessing step. Supply one direct rational rate for every source currency that must be converted into the reporting currency. A rate is expressed as target minor units per source minor unit; for example, 108/100 converts one EUR minor unit into 1.08 USD minor units. The caller supplies the rate and its stable ID. COSTGRAPH does not fetch prices, infer rates, or triangulate through intermediate currencies.
+
+```rust
+use costgraph::{convert_input_to_currency, FxRate};
+
+let converted = convert_input_to_currency(
+    &input,
+    "USD",
+    &[FxRate {
+        rate_id: "eur-usd-close-2026-12-14".into(),
+        from_currency: "EUR".into(),
+        to_currency: "USD".into(),
+        numerator: 108,
+        denominator: 100,
+    }],
+)?;
+let report = analyze(&converted.input)?;
+println!("{}", serde_json::to_string_pretty(&converted)?);
+```
+
+Conversion uses integer arithmetic and rounds half-way values away from zero. It rejects missing, duplicate, unused, zero, or misdirected rates; results that round a positive event to zero; overflow; and any converted ledger that fails normal validation. The source input is never mutated. Every converted event receives a provenance record containing its original amount, converted amount, source/target currencies, rate ID, and exact ratio. Shared costs are converted before allocation, so allocation conservation remains exact in the reporting currency.
+
+Validate rate documents against [schemas/fx-rates.schema.json](schemas/fx-rates.schema.json) and conversion results against [schemas/fx-conversion.schema.json](schemas/fx-conversion.schema.json).
+
 ## Library usage
 
 ```rust
@@ -118,7 +144,7 @@ println!("{}", serde_json::to_string_pretty(&report)?);
 - **Deterministic:** identical input produces identical output.
 - **Exact allocation:** all allocated minor units are conserved; exhaustive test cases exercise multiple weight distributions and amounts.
 - **Auditable:** the input events and allocation rules are explicit; the engine does not silently invent missing costs.
-- **Currency-safe by default:** operation and consolidated totals are reported separately per currency. FX conversion requires an explicit conversion policy and source rate.
+- **Currency-safe by default:** operation and consolidated totals remain separate by currency unless the caller supplies explicit direct FX rates. Every converted event retains rate-level provenance.
 - **Decision-ready ratios:** net margin and cost-to-revenue are emitted as integer basis points, with undefined ratios represented as `null` when revenue is zero.
 - **Fail closed:** invalid or incomplete attribution inputs return errors rather than silently generating a misleading report.
 
