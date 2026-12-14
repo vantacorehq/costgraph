@@ -102,6 +102,7 @@ fn read_analysis_input(path: &Path) -> Result<AnalysisInput, Box<dyn std::error:
 
 fn read_fx_rates(path: &Path) -> Result<Vec<FxRate>, Box<dyn std::error::Error>> {
     #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct FxRateDocument {
         rates: Vec<FxRate>,
     }
