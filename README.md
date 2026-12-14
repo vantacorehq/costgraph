@@ -1,5 +1,9 @@
 # COSTGRAPH
 
+[![CI](https://github.com/vantacorehq/costgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/vantacorehq/costgraph/actions/workflows/ci.yml)
+[![Rust 1.75+](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Deterministic economic cost attribution engine in Rust.**
 
 COSTGRAPH turns financial and operational events into explainable operation-level economics. It attributes direct costs, allocates shared costs with exact integer arithmetic, and produces deterministic reports that can be audited back to source events.
@@ -17,7 +21,7 @@ COSTGRAPH turns financial and operational events into explainable operation-leve
 - Classifies expenses as exchange fees, network fees, slippage, execution costs, or other, with per-currency attributed-cost rollups.
 - Converts normalized buy/sell execution fills and their fees into stable, auditable ledger events.
 
-## Quick start
+## Documentation\n\n- [Architecture and invariants](docs/architecture.md)\n- [Contributing and local verification](CONTRIBUTING.md)\n\n## Quick start
 
 Requires Rust 1.75 or newer.
 
