@@ -69,13 +69,13 @@ pub fn fills_to_input(fills: &[TradeFill]) -> Result<AnalysisInput, FillImportEr
     ordered_fills.sort_by(|left, right| left.id.cmp(&right.id));
 
     for fill in ordered_fills {
-        if fill.id.is_empty() {
+        if fill.id.trim().is_empty() {
             return Err(FillImportError::EmptyFillId);
         }
         if !ids.insert(fill.id.as_str()) {
             return Err(FillImportError::DuplicateFillId(fill.id.clone()));
         }
-        if fill.operation_id.is_empty() {
+        if fill.operation_id.trim().is_empty() {
             return Err(FillImportError::EmptyOperationId(fill.id.clone()));
         }
         if fill.notional_minor <= 0 {
@@ -84,7 +84,7 @@ pub fn fills_to_input(fills: &[TradeFill]) -> Result<AnalysisInput, FillImportEr
         if !valid_currency(&fill.currency) {
             return Err(FillImportError::InvalidCurrency(fill.id.clone()));
         }
-        if fill.order_id.as_ref().is_some_and(String::is_empty) {
+        if fill.order_id.as_ref().is_some_and(|id| id.trim().is_empty()) {
             return Err(FillImportError::EmptyOrderId(fill.id.clone()));
         }
         if fill.fee_minor.is_none() && fill.fee_currency.is_some() {
