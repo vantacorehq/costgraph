@@ -17,6 +17,7 @@ pub enum FillSide {
 
 /// One normalized execution fill. Amounts are integer minor units.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TradeFill {
     pub id: String,
     pub operation_id: String,
