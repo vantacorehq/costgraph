@@ -8,7 +8,7 @@ use std::{
 use clap::{Parser, Subcommand};
 use costgraph::{
     analyze, convert_input_to_currency, read_csv, read_csv_with_allocations, reconcile_events,
-    AnalysisInput, FxRate, fills_to_input, TradeFill,
+    fills_to_input, AnalysisInput, FxRate, TradeFill,
 };
 
 #[derive(Debug, Parser)]
@@ -39,6 +39,14 @@ enum Command {
         /// Optional weighted allocation-rules CSV file.
         #[arg(long)]
         allocations: Option<PathBuf>,
+        /// Output JSON file. Writes to stdout when omitted.
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+    /// Convert normalized execution fills into a validated event ledger.
+    ImportFills {
+        /// JSON document containing a fills array.
+        input: PathBuf,
         /// Output JSON file. Writes to stdout when omitted.
         #[arg(short, long)]
         output: Option<PathBuf>,
@@ -154,6 +162,16 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 }
                 None => read_csv(BufReader::new(file))?,
             };
+            write_json(&ledger, output)?;
+        }
+        Command::ImportFills { input, output } => {
+            #[derive(serde::Deserialize)]
+            struct FillDocument {
+                fills: Vec<TradeFill>,
+            }
+            let file = File::open(input)?;
+            let document: FillDocument = serde_json::from_reader(BufReader::new(file))?;
+            let ledger = fills_to_input(&document.fills)?;
             write_json(&ledger, output)?;
         }
         Command::ConvertFx {
