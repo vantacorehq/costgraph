@@ -1,7 +1,7 @@
 # COSTGRAPH
 
 [![CI](https://github.com/vantacorehq/costgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/vantacorehq/costgraph/actions/workflows/ci.yml)
-[![Rust 1.75+](https://img.shields.io/badge/rust-1.85%2B-orange.svg)](https://www.rust-lang.org/)
+[![Rust 1.85+](https://img.shields.io/badge/rust-1.85%2B-orange.svg)](https://www.rust-lang.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Deterministic economic cost attribution engine in Rust.**
