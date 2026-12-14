@@ -1,0 +1,24 @@
+{
+  "fills": [
+    {
+      "id": "buy-execution-001",
+      "operation_id": "arb-cycle-001",
+      "side": "buy",
+      "notional_minor": 100000,
+      "currency": "USD",
+      "fee_minor": 35,
+      "fee_currency": "USD",
+      "order_id": "venue-order-1001"
+    },
+    {
+      "id": "sell-execution-002",
+      "operation_id": "arb-cycle-001",
+      "side": "sell",
+      "notional_minor": 101250,
+      "currency": "USD",
+      "fee_minor": 36,
+      "fee_currency": "USD",
+      "order_id": "venue-order-1002"
+    }
+  ]
+}
