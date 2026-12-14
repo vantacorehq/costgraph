@@ -38,6 +38,15 @@ Write the report to a file:
 cargo run --release -- analyze examples/ledger.json --output report.json
 ```
 
+Normalize a ledger into one reporting currency using an explicit rates document:
+
+```sh
+cargo run --release -- convert-fx imported-ledger.json rates.json --reporting-currency USD --output normalized-ledger.json
+cargo run --release -- analyze normalized-ledger.json
+```
+
+The rates document has a top-level `rates` array matching [schemas/fx-rates.schema.json](schemas/fx-rates.schema.json). The conversion output contains the normalized ledger and event-level FX provenance.
+
 Compare two ledger snapshots and emit a machine-readable reconciliation report:
 
 ```sh
