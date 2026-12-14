@@ -83,6 +83,15 @@ fn read_ledger(path: &Path) -> Result<AnalysisInput, Box<dyn std::error::Error>>
     Ok(serde_json::from_reader(BufReader::new(file))?)
 }
 
+/// Read either a plain ledger or the ledger embedded in an FX conversion result.
+/// The latter preserves the conversion provenance while remaining directly analyzable.
+fn read_analysis_input(path: &Path) -> Result<AnalysisInput, Box<dyn std::error::Error>> {
+    let file = File::open(path)?;
+    let document: serde_json::Value = serde_json::from_reader(BufReader::new(file))?;
+    let input = document.get("input").cloned().unwrap_or(document);
+    Ok(serde_json::from_value(input)?)
+}
+
 fn read_fx_rates(path: &Path) -> Result<Vec<FxRate>, Box<dyn std::error::Error>> {
     #[derive(serde::Deserialize)]
     struct FxRateDocument {
@@ -125,7 +134,7 @@ fn write_json<T: serde::Serialize>(
 fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
     match cli.command {
         Command::Analyze { input, output } => {
-            let ledger = read_ledger(&input)?;
+            let ledger = read_analysis_input(&input)?;
             let report = analyze(&ledger)?;
             write_json(&report, output)?;
         }
