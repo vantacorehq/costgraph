@@ -432,10 +432,10 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                     attributed_cost_minor,
                     event_count: events.len(),
                     operation_count: operations
-            .iter()
-            .map(|operation| operation.operation_id.as_str())
-            .collect::<BTreeSet<_>>()
-            .len(),
+                        .iter()
+                        .map(|operation| operation.operation_id.as_str())
+                        .collect::<BTreeSet<_>>()
+                        .len(),
                 }
             },
         )
