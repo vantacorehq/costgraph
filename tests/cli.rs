@@ -522,3 +522,54 @@ fn import_fills_command_preserves_existing_output_on_invalid_input() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn analyze_command_rejects_unknown_ledger_fields() {
+    let dir = fixture_dir();
+    let input = dir.join("ledger.json");
+    fs::write(
+        &input,
+        r#"{"events":[{"id":"rev","kind":"revenue","amount_minor":100,"currency":"USD","operation_id":"op","ammount_minor":999}]}"#,
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("analyze")
+        .arg(&input)
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unknown field"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn convert_fx_command_rejects_unknown_rate_fields() {
+    let dir = fixture_dir();
+    let input = dir.join("ledger.json");
+    let rates = dir.join("rates.json");
+    fs::write(
+        &input,
+        r#"{"events":[{"id":"rev","kind":"revenue","amount_minor":100,"currency":"EUR","operation_id":"op"}]}"#,
+    )
+    .unwrap();
+    fs::write(
+        &rates,
+        r#"{"rates":[{"rate_id":"eur-usd","from_currency":"EUR","to_currency":"USD","numerator":1,"denominator":1,"exchange_rate_source":"unverified"}]}"#,
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("convert-fx")
+        .arg(&input)
+        .arg(&rates)
+        .arg("--reporting-currency")
+        .arg("USD")
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unknown field"));
+    fs::remove_dir_all(dir).unwrap();
+}
