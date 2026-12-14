@@ -64,8 +64,10 @@ pub enum FillImportError {
 pub fn fills_to_input(fills: &[TradeFill]) -> Result<AnalysisInput, FillImportError> {
     let mut ids = BTreeSet::new();
     let mut events = Vec::with_capacity(fills.len().saturating_mul(2));
+    let mut ordered_fills: Vec<&TradeFill> = fills.iter().collect();
+    ordered_fills.sort_by(|left, right| left.id.cmp(&right.id));
 
-    for fill in fills {
+    for fill in ordered_fills {
         if fill.id.is_empty() {
             return Err(FillImportError::EmptyFillId);
         }
