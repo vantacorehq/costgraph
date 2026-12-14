@@ -100,7 +100,7 @@ The report includes a `cost_categories` rollup alongside operation-level and cur
 
 The report includes a `currencies` rollup alongside operation-level results. Each currency summary consolidates revenue, direct costs, allocated costs, total costs, net result, operation count, and profitability ratios. Currency totals are calculated independently and are never combined across currencies.
 
-The report includes the schema version and input event count. Results are sorted by operation ID and currency. Consumers can validate the output shape against [schemas/report.schema.json](schemas/report.schema.json).
+The report includes the schema version and input event count. Its global `operation_count` counts distinct operation IDs across all currencies; each currency summary counts only operations represented in that currency. Results are sorted by operation ID and currency. Consumers can validate the output shape against [schemas/report.schema.json](schemas/report.schema.json).
 
 ## Ledger reconciliation
 
