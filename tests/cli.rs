@@ -594,3 +594,44 @@ fn analyze_command_rejects_unknown_fields_in_fx_conversion_envelope() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("unknown field"));
     fs::remove_dir_all(dir).unwrap();
 }
+
+
+#[test]
+fn reconcile_command_counts_changed_ids_as_matched() {
+    let dir = fixture_dir();
+    let expected = dir.join("expected.json");
+    let actual = dir.join("actual.json");
+
+    fs::write(
+        &expected,
+        r#"{"events":[{"id":"stable-id","kind":"revenue","amount_minor":100,"currency":"USD","operation_id":"op-1"}]}"#,
+    )
+    .unwrap();
+    fs::write(
+        &actual,
+        r#"{"events":[{"id":"stable-id","kind":"revenue","amount_minor":125,"currency":"USD","operation_id":"op-1"}]}"#,
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("reconcile")
+        .arg(&expected)
+        .arg(&actual)
+        .output()
+        .unwrap();
+
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["matched_event_count"], 1);
+    assert_eq!(report["changed_events"].as_array().unwrap().len(), 1);
+    assert_eq!(report["changed_events"][0]["expected"]["amount_minor"], 100);
+    assert_eq!(report["changed_events"][0]["actual"]["amount_minor"], 125);
+    assert!(report["missing_events"].as_array().unwrap().is_empty());
+    assert!(report["unexpected_events"].as_array().unwrap().is_empty());
+
+    fs::remove_dir_all(dir).unwrap();
+}
