@@ -672,6 +672,39 @@ mod unit_tests {
     }
 
     #[test]
+    fn allocation_conserves_every_minor_unit_across_weight_sets() {
+        let weight_sets = [
+            vec![1_u64],
+            vec![1, 1],
+            vec![1, 2, 3],
+            vec![7, 11, 13, 17],
+            vec![u32::MAX as u64, 1, 9],
+        ];
+
+        for weights in weight_sets {
+            let rules: Vec<_> = weights
+                .iter()
+                .enumerate()
+                .map(|(index, weight)| AllocationWeight {
+                    operation_id: format!("operation-{index:02}"),
+                    weight: *weight,
+                })
+                .collect();
+
+            for amount in 1..=512_i64 {
+                let shares = allocate(amount, &rules).unwrap();
+                assert_eq!(
+                    shares.iter().map(|(_, share)| *share).sum::<i64>(),
+                    amount,
+                    "allocation did not conserve amount {amount} for weights {weights:?}"
+                );
+                assert!(shares.iter().all(|(_, share)| *share >= 0));
+                assert!(shares.iter().all(|(_, share)| *share <= amount));
+            }
+        }
+    }
+
+    #[test]
     fn allocation_is_independent_of_input_order() {
         let a = AllocationWeight {
             operation_id: "a".into(),
