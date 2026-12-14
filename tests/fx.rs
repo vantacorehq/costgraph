@@ -208,3 +208,15 @@ fn rejects_invalid_currency_rate_id_and_zero_ratio() {
         FxConversionError::NonPositiveRate("zero".into())
     );
 }
+
+#[test]
+fn rejects_whitespace_only_fx_rate_ids() {
+    let input = AnalysisInput {
+        events: vec![direct("eur", EventKind::Revenue, 100, "EUR")],
+        allocations: vec![],
+    };
+    assert_eq!(
+        convert_input_to_currency(&input, "USD", &[rate("  ", "EUR", "USD", 1, 1)]).unwrap_err(),
+        FxConversionError::EmptyRateId
+    );
+}
