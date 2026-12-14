@@ -573,3 +573,24 @@ fn convert_fx_command_rejects_unknown_rate_fields() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("unknown field"));
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn analyze_command_rejects_unknown_fields_in_fx_conversion_envelope() {
+    let dir = fixture_dir();
+    let input = dir.join("converted.json");
+    fs::write(
+        &input,
+        r#"{"reporting_currency":"USD","input":{"events":[],"allocations":[]},"conversions":[],"conversion_provenance":[]}"#,
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("analyze")
+        .arg(&input)
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unknown field"));
+    fs::remove_dir_all(dir).unwrap();
+}
