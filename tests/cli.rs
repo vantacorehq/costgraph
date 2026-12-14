@@ -142,7 +142,10 @@ fn failed_analysis_preserves_existing_report_file() {
         .unwrap();
 
     assert!(!output.status.success());
-    assert_eq!(fs::read_to_string(&output_path).unwrap(), "known-good-report");
+    assert_eq!(
+        fs::read_to_string(&output_path).unwrap(),
+        "known-good-report"
+    );
 
     fs::remove_dir_all(dir).unwrap();
 }
