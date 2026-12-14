@@ -19,6 +19,7 @@ pub use fx::{
 
 /// A source event. Amounts are positive integer minor units.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Event {
     pub id: String,
     pub kind: EventKind,
@@ -55,6 +56,7 @@ pub enum EventKind {
 
 /// A deterministic allocation rule for a shared cost pool.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AllocationRule {
     pub pool_id: String,
     pub weights: Vec<AllocationWeight>,
@@ -62,6 +64,7 @@ pub struct AllocationRule {
 
 /// Relative allocation weight for one operation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AllocationWeight {
     pub operation_id: String,
     pub weight: u64,
@@ -69,6 +72,7 @@ pub struct AllocationWeight {
 
 /// Complete analysis input.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AnalysisInput {
     pub events: Vec<Event>,
     #[serde(default)]
@@ -687,6 +691,20 @@ fn allocate(
 mod unit_tests {
     use super::*;
 
+    #[test]
+    fn json_input_rejects_unknown_fields_at_every_input_level() {
+        let unknown_root = r#"{"events":[],"allocatons":[]}"#;
+        assert!(serde_json::from_str::<AnalysisInput>(unknown_root).is_err());
+
+        let unknown_event = r#"{"events":[{"id":"r","kind":"revenue","amount_minor":1,"currency":"USD","operation_id":"op","ammount_minor":9}]}"#;
+        assert!(serde_json::from_str::<AnalysisInput>(unknown_event).is_err());
+
+        let unknown_rule = r#"{"events":[{"id":"c","kind":"cost","amount_minor":1,"currency":"USD","pool_id":"p"}],"allocations":[{"pool_id":"p","weights":[{"operation_id":"op","weight":1,"percentage":100}]}]}"#;
+        assert!(serde_json::from_str::<AnalysisInput>(unknown_rule).is_err());
+
+        let unknown_weight = r#"{"events":[{"id":"c","kind":"cost","amount_minor":1,"currency":"USD","pool_id":"p"}],"allocations":[{"pool_id":"p","weights":[{"operation_id":"op","weight":1}],"strategy":"equal"}]}"#;
+        assert!(serde_json::from_str::<AnalysisInput>(unknown_weight).is_err());
+    }
     #[test]
     fn largest_remainder_is_exact_and_deterministic() {
         let weights = vec![
