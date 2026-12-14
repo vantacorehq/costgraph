@@ -6,7 +6,10 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use costgraph::{analyze, read_csv, read_csv_with_allocations, reconcile_events, AnalysisInput};
+use costgraph::{
+    analyze, convert_input_to_currency, read_csv, read_csv_with_allocations, reconcile_events,
+    AnalysisInput, FxRate,
+};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -40,6 +43,19 @@ enum Command {
         #[arg(short, long)]
         output: Option<PathBuf>,
     },
+    /// Convert a ledger to one reporting currency using explicit rational FX rates.
+    ConvertFx {
+        /// Input JSON ledger file.
+        input: PathBuf,
+        /// JSON document containing a rates array.
+        rates: PathBuf,
+        /// Three-letter reporting currency.
+        #[arg(long)]
+        reporting_currency: String,
+        /// Output JSON file. Writes to stdout when omitted.
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
     /// Reconcile two ledger snapshots by stable source-event ID.
     Reconcile {
         /// Expected or baseline ledger JSON file.
@@ -65,6 +81,16 @@ fn main() -> ExitCode {
 fn read_ledger(path: &Path) -> Result<AnalysisInput, Box<dyn std::error::Error>> {
     let file = File::open(path)?;
     Ok(serde_json::from_reader(BufReader::new(file))?)
+}
+
+fn read_fx_rates(path: &Path) -> Result<Vec<FxRate>, Box<dyn std::error::Error>> {
+    #[derive(serde::Deserialize)]
+    struct FxRateDocument {
+        rates: Vec<FxRate>,
+    }
+
+    let file = File::open(path)?;
+    Ok(serde_json::from_reader::<_, FxRateDocument>(BufReader::new(file))?.rates)
 }
 
 fn write_json<T: serde::Serialize>(
@@ -120,6 +146,17 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 None => read_csv(BufReader::new(file))?,
             };
             write_json(&ledger, output)?;
+        }
+        Command::ConvertFx {
+            input,
+            rates,
+            reporting_currency,
+            output,
+        } => {
+            let ledger = read_ledger(&input)?;
+            let rates = read_fx_rates(&rates)?;
+            let converted = convert_input_to_currency(&ledger, &reporting_currency, &rates)?;
+            write_json(&converted, output)?;
         }
         Command::Reconcile {
             expected,
