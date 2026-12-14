@@ -174,7 +174,13 @@ fn import_csv_command_accepts_shared_allocation_rules() {
     );
     let ledger: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(ledger["allocations"].as_array().unwrap().len(), 1);
-    assert_eq!(ledger["allocations"][0]["weights"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        ledger["allocations"][0]["weights"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
 
     fs::remove_dir_all(dir).unwrap();
 }
