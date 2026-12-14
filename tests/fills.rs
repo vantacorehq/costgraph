@@ -120,15 +120,15 @@ fn fill_conversion_is_independent_of_input_order() {
 
 #[test]
 fn rejects_whitespace_only_fill_identifiers() {
-    let mut fill = fill("whitespace", FillSide::Buy, 100);
-    fill.id = "   ".into();
-    assert!(fills_to_input(&[fill]).is_err());
+    let mut blank_id = fill("blank-id", FillSide::Buy, 100);
+    blank_id.id = "   ".into();
+    assert!(fills_to_input(&[blank_id]).is_err());
 
-    let mut fill = fill("whitespace", FillSide::Buy, 100);
-    fill.operation_id = "  ".into();
-    assert!(fills_to_input(&[fill]).is_err());
+    let mut blank_operation = fill("blank-operation", FillSide::Buy, 100);
+    blank_operation.operation_id = "  ".into();
+    assert!(fills_to_input(&[blank_operation]).is_err());
 
-    let mut fill = fill("whitespace", FillSide::Buy, 100);
-    fill.order_id = Some(" ".into());
-    assert!(fills_to_input(&[fill]).is_err());
+    let mut blank_order = fill("blank-order", FillSide::Buy, 100);
+    blank_order.order_id = Some(" ".into());
+    assert!(fills_to_input(&[blank_order]).is_err());
 }
