@@ -3,63 +3,129 @@
   "$id": "https://raw.githubusercontent.com/vantacorehq/costgraph/main/schemas/input.schema.json",
   "title": "COSTGRAPH analysis input",
   "type": "object",
-  "required": ["events"],
+  "required": [
+    "events"
+  ],
   "properties": {
     "events": {
       "type": "array",
-      "items": { "$ref": "#/$defs/event" }
+      "items": {
+        "$ref": "#/$defs/event"
+      }
     },
     "allocations": {
       "type": "array",
       "default": [],
-      "items": { "$ref": "#/$defs/allocationRule" }
+      "items": {
+        "$ref": "#/$defs/allocationRule"
+      }
     }
   },
   "$defs": {
     "event": {
       "type": "object",
-      "required": ["id", "kind", "amount_minor", "currency"],
+      "required": [
+        "id",
+        "kind",
+        "amount_minor",
+        "currency"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "kind": { "type": "string", "enum": ["revenue", "cost"] },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "revenue",
+            "cost"
+          ]
+        },
         "amount_minor": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 9223372036854775807
+          "maximum": 9223372036854776000
         },
-        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
-        "operation_id": { "type": ["string", "null"] },
-        "pool_id": { "type": ["string", "null"] },
-        "description": { "type": ["string", "null"] },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "operation_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pool_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "cost_category": {
-          "type": ["string", "null"],
-          "enum": ["exchange_fee", "network_fee", "slippage", "execution_cost", "other", null]
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "exchange_fee",
+            "network_fee",
+            "slippage",
+            "execution_cost",
+            "other",
+            null
+          ]
         }
-      }
+      },
+      "additionalProperties": false
     },
     "allocationRule": {
       "type": "object",
-      "required": ["pool_id", "weights"],
+      "required": [
+        "pool_id",
+        "weights"
+      ],
       "properties": {
-        "pool_id": { "type": "string", "minLength": 1 },
+        "pool_id": {
+          "type": "string",
+          "minLength": 1
+        },
         "weights": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/allocationWeight" }
+          "items": {
+            "$ref": "#/$defs/allocationWeight"
+          }
         }
-      }
+      },
+      "additionalProperties": false
     },
     "allocationWeight": {
       "type": "object",
-      "required": ["operation_id", "weight"],
+      "required": [
+        "operation_id",
+        "weight"
+      ],
       "properties": {
-        "operation_id": { "type": "string", "minLength": 1 },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1
+        },
         "weight": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 18446744073709551615
+          "maximum": 18446744073709552000
         }
-      }
+      },
+      "additionalProperties": false
     }
-  }
+  },
+  "additionalProperties": false
 }
