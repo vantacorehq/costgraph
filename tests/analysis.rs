@@ -366,14 +366,20 @@ fn reconciliation_reports_currency_level_economic_impact() {
 fn rejects_whitespace_only_event_and_allocation_identifiers() {
     let mut invalid_event = event("valid", EventKind::Revenue, 10, Some("   "), None);
     invalid_event.id = "   ".into();
-    let input = AnalysisInput { events: vec![invalid_event], allocations: vec![] };
+    let input = AnalysisInput {
+        events: vec![invalid_event],
+        allocations: vec![],
+    };
     assert!(analyze(&input).is_err());
 
     let input = AnalysisInput {
         events: vec![event("shared", EventKind::Cost, 10, None, Some("pool"))],
         allocations: vec![AllocationRule {
             pool_id: "pool".into(),
-            weights: vec![AllocationWeight { operation_id: "  ".into(), weight: 1 }],
+            weights: vec![AllocationWeight {
+                operation_id: "  ".into(),
+                weight: 1,
+            }],
         }],
     };
     assert!(analyze(&input).is_err());
