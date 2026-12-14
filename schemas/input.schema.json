@@ -33,7 +33,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "kind": {
           "type": "string",
@@ -95,7 +96,8 @@
       "properties": {
         "pool_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "weights": {
           "type": "array",
@@ -116,7 +118,8 @@
       "properties": {
         "operation_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "weight": {
           "type": "integer",
