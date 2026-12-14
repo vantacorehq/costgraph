@@ -166,6 +166,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
         }
         Command::ImportFills { input, output } => {
             #[derive(serde::Deserialize)]
+            #[serde(deny_unknown_fields)]
             struct FillDocument {
                 fills: Vec<TradeFill>,
             }
