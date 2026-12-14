@@ -12,6 +12,7 @@ use crate::{analyze, AnalysisInput, CostGraphError};
 
 /// An explicit direct conversion rate into a reporting currency.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FxRate {
     pub rate_id: String,
     pub from_currency: String,
