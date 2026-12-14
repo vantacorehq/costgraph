@@ -93,6 +93,61 @@ fn reconcile_command_rejects_invalid_input() {
 }
 
 #[test]
+fn analyze_command_atomically_replaces_report_output() {
+    let dir = fixture_dir();
+    let input = dir.join("ledger.json");
+    let output_path = dir.join("report.json");
+    fs::write(
+        &input,
+        r#"{"events":[{"id":"revenue","kind":"revenue","amount_minor":5000,"currency":"USD","operation_id":"op-1"}]}"#,
+    )
+    .unwrap();
+    fs::write(&output_path, "previous report").unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("analyze")
+        .arg(&input)
+        .arg("--output")
+        .arg(&output_path)
+        .output()
+        .unwrap();
+
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value =
+        serde_json::from_slice(&fs::read(&output_path).unwrap()).unwrap();
+    assert_eq!(report["operations"][0]["operation_id"], "op-1");
+    assert_eq!(report["operations"][0]["revenue_minor"], 5000);
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn failed_analysis_preserves_existing_report_file() {
+    let dir = fixture_dir();
+    let input = dir.join("invalid.json");
+    let output_path = dir.join("report.json");
+    fs::write(&input, r#"{"events":[{"id":"bad","kind":"cost","amount_minor":0,"currency":"USD","operation_id":"op-1"}]}"#).unwrap();
+    fs::write(&output_path, "known-good-report").unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("analyze")
+        .arg(&input)
+        .arg("--output")
+        .arg(&output_path)
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    assert_eq!(fs::read_to_string(&output_path).unwrap(), "known-good-report");
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn import_csv_command_emits_validated_json_ledger() {
     let dir = fixture_dir();
     let input = dir.join("ledger.csv");
