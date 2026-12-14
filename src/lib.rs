@@ -11,7 +11,9 @@ use thiserror::Error;
 mod csv_import;
 pub use csv_import::{read_csv, read_csv_with_allocations, CsvImportError};
 mod fx;
-pub use fx::{convert_input_to_currency, FxConversionError, FxConversionRecord, FxConversionResult, FxRate};
+pub use fx::{
+    convert_input_to_currency, FxConversionError, FxConversionRecord, FxConversionResult, FxRate,
+};
 
 /// A source event. Amounts are positive integer minor units.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
