@@ -201,7 +201,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
     let mut used_pools = BTreeSet::new();
 
     for rule in &input.allocations {
-        if rule.pool_id.is_empty() {
+        if rule.pool_id.trim().is_empty() {
             return Err(CostGraphError::EmptyPoolId);
         }
         if rules.contains_key(&rule.pool_id) {
@@ -214,7 +214,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
         }
         let mut operation_ids = BTreeSet::new();
         for weight in &rule.weights {
-            if weight.operation_id.is_empty() {
+            if weight.operation_id.trim().is_empty() {
                 return Err(CostGraphError::EmptyOperationId(rule.pool_id.clone()));
             }
             if weight.weight == 0 {
@@ -235,7 +235,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
     let mut shared_events: BTreeMap<String, Vec<&Event>> = BTreeMap::new();
 
     for event in &input.events {
-        if event.id.is_empty() {
+        if event.id.trim().is_empty() {
             return Err(CostGraphError::EmptyEventId);
         }
         if !event_ids.insert(event.id.as_str()) {
@@ -255,7 +255,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
         }
 
         match (&event.operation_id, &event.pool_id) {
-            (Some(operation_id), None) if !operation_id.is_empty() => {
+            (Some(operation_id), None) if !operation_id.trim().is_empty() => {
                 let entry = totals
                     .entry((operation_id.clone(), event.currency.clone()))
                     .or_default();
@@ -281,7 +281,7 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                         cost_category: event.cost_category,
                     });
             }
-            (None, Some(pool_id)) if !pool_id.is_empty() && event.kind == EventKind::Cost => {
+            (None, Some(pool_id)) if !pool_id.trim().is_empty() && event.kind == EventKind::Cost => {
                 shared_events
                     .entry(pool_id.clone())
                     .or_default()
