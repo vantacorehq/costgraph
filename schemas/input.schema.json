@@ -56,13 +56,15 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "\\S"
         },
         "pool_id": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "\\S"
         },
         "description": {
           "type": [
