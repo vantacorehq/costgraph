@@ -98,7 +98,7 @@ fn import_csv_command_emits_validated_json_ledger() {
     let input = dir.join("ledger.csv");
     fs::write(
         &input,
-        "id,kind,amount_minor,currency,operation_id,cost_category\\nfee-1,cost,125,USD,op-1,exchange_fee\\nrev-1,revenue,5000,USD,op-1,\\n",
+        "id,kind,amount_minor,currency,operation_id,cost_category\nfee-1,cost,125,USD,op-1,exchange_fee\nrev-1,revenue,5000,USD,op-1,\n",
     )
     .unwrap();
 
@@ -127,7 +127,7 @@ fn import_csv_command_rejects_non_integer_amounts() {
     let input = dir.join("invalid.csv");
     fs::write(
         &input,
-        "id,kind,amount_minor,currency,operation_id\\nfee-1,cost,1.25,USD,op-1\\n",
+        "id,kind,amount_minor,currency,operation_id\nfee-1,cost,1.25,USD,op-1\n",
     )
     .unwrap();
 
@@ -150,12 +150,12 @@ fn import_csv_command_accepts_shared_allocation_rules() {
     let allocations = dir.join("allocations.csv");
     fs::write(
         &input,
-        "id,kind,amount_minor,currency,pool_id,cost_category\\ngas,cost,101,USD,network,network_fee\\n",
+        "id,kind,amount_minor,currency,pool_id,cost_category\ngas,cost,101,USD,network,network_fee\n",
     )
     .unwrap();
     fs::write(
         &allocations,
-        "pool_id,operation_id,weight\\nnetwork,op-a,1\\nnetwork,op-b,1\\n",
+        "pool_id,operation_id,weight\nnetwork,op-a,1\nnetwork,op-b,1\n",
     )
     .unwrap();
 
