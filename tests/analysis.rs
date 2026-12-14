@@ -289,7 +289,6 @@ fn reconciliation_rejects_invalid_ledgers() {
     assert!(reconcile_events(&valid, &invalid).is_err());
 }
 
-
 #[test]
 fn reconciliation_reports_currency_level_economic_impact() {
     let mut expected_eur = event("eur-cost", EventKind::Cost, 25, Some("A"), None);
@@ -304,8 +303,14 @@ fn reconciliation_reports_currency_level_economic_impact() {
         allocations: vec![AllocationRule {
             pool_id: "overhead".into(),
             weights: vec![
-                AllocationWeight { operation_id: "A".into(), weight: 1 },
-                AllocationWeight { operation_id: "B".into(), weight: 1 },
+                AllocationWeight {
+                    operation_id: "A".into(),
+                    weight: 1,
+                },
+                AllocationWeight {
+                    operation_id: "B".into(),
+                    weight: 1,
+                },
             ],
         }],
     };
@@ -336,5 +341,4 @@ fn reconciliation_reports_currency_level_economic_impact() {
     assert_eq!(eur.expected_net_minor, -25);
     assert_eq!(eur.actual_net_minor, 0);
     assert_eq!(eur.net_delta_minor, 25);
-
 }
