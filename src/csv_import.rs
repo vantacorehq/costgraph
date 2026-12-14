@@ -285,15 +285,12 @@ mod tests {
     #[test]
     fn accepts_utf8_bom_in_event_and_allocation_headers() {
         let events = "\u{feff}id,kind,amount_minor,currency,pool_id\ngas,cost,101,USD,network\n";
-        let allocations =
-            "\u{feff}pool_id,operation_id,weight\nnetwork,op-a,1\nnetwork,op-b,1\n";
-        let input =
-            read_csv_with_allocations(events.as_bytes(), allocations.as_bytes()).unwrap();
+        let allocations = "\u{feff}pool_id,operation_id,weight\nnetwork,op-a,1\nnetwork,op-b,1\n";
+        let input = read_csv_with_allocations(events.as_bytes(), allocations.as_bytes()).unwrap();
         let report = analyze(&input).unwrap();
         assert_eq!(report.operations.len(), 2);
         assert_eq!(
-            report.operations[0].allocated_cost_minor
-                + report.operations[1].allocated_cost_minor,
+            report.operations[0].allocated_cost_minor + report.operations[1].allocated_cost_minor,
             101
         );
     }
