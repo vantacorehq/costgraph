@@ -45,7 +45,7 @@
         "amount_minor": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 9223372036854776000
+          "maximum": 9223372036854775807
         },
         "currency": {
           "type": "string",
@@ -121,7 +121,7 @@
         "weight": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 18446744073709552000
+          "maximum": 18446744073709551615
         }
       },
       "additionalProperties": false
