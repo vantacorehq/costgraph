@@ -86,6 +86,7 @@ fn rejects_invalid_amounts_currencies_and_fee_pairing() {
 
     let mut invalid = fill("fee-currency", FillSide::Buy, 100);
     invalid.fee_minor = None;
+    invalid.fee_currency = Some("USD".into());
     assert_eq!(
         fills_to_input(&[invalid]).unwrap_err(),
         FillImportError::FeeCurrencyWithoutFee("fee-currency".into())
