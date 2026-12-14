@@ -25,6 +25,15 @@
       "operation_id": "order-101"
     },
     {
+      "id": "order-100-fx-cost",
+      "kind": "cost",
+      "amount_minor": 250,
+      "currency": "EUR",
+      "operation_id": "order-100",
+      "description": "Cross-border settlement expense",
+      "cost_category": "execution_cost"
+    },
+    {
       "id": "monthly-platform-cost",
       "kind": "cost",
       "amount_minor": 12000,
