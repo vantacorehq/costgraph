@@ -101,7 +101,10 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let ledger = match allocations {
                 Some(path) => {
                     let allocation_file = File::open(path)?;
-                    read_csv_with_allocations(BufReader::new(file), BufReader::new(allocation_file))?
+                    read_csv_with_allocations(
+                        BufReader::new(file),
+                        BufReader::new(allocation_file),
+                    )?
                 }
                 None => read_csv(BufReader::new(file))?,
             };
