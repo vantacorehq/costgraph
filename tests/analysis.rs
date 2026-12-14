@@ -112,6 +112,25 @@ fn rejects_ambiguous_event_target() {
 }
 
 #[test]
+fn global_operation_count_deduplicates_operations_across_currencies() {
+    let mut eur = event("eur-revenue", EventKind::Revenue, 500, Some("A"), None);
+    eur.currency = "EUR".into();
+    let input = AnalysisInput {
+        events: vec![
+            event("usd-revenue", EventKind::Revenue, 700, Some("A"), None),
+            eur,
+            event("other-op", EventKind::Revenue, 900, Some("B"), None),
+        ],
+        allocations: vec![],
+    };
+
+    let report = analyze(&input).unwrap();
+    assert_eq!(report.operation_count, 2);
+    assert_eq!(report.operations.len(), 3);
+    assert_eq!(report.currencies[0].operation_count, 1);
+    assert_eq!(report.currencies[1].operation_count, 2);
+}
+#[test]
 fn keeps_currencies_separate_without_implicit_fx() {
     let mut eur = event("eur-revenue", EventKind::Revenue, 500, Some("A"), None);
     eur.currency = "EUR".into();
