@@ -3,85 +3,262 @@
   "$id": "https://raw.githubusercontent.com/vantacorehq/costgraph/main/schemas/report.schema.json",
   "title": "COSTGRAPH analysis report",
   "type": "object",
-  "required": ["schema_version", "event_count", "operation_count", "operations", "currencies", "cost_categories"],
+  "required": [
+    "schema_version",
+    "event_count",
+    "operation_count",
+    "operations",
+    "currencies",
+    "cost_categories"
+  ],
   "properties": {
-    "schema_version": { "const": 1 },
-    "event_count": { "type": "integer", "minimum": 0 },
-    "operation_count": { "type": "integer", "minimum": 0 },
+    "schema_version": {
+      "const": 1
+    },
+    "event_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "operation_count": {
+      "type": "integer",
+      "minimum": 0
+    },
     "operations": {
       "type": "array",
-      "items": { "$ref": "#/$defs/operationReport" }
+      "items": {
+        "$ref": "#/$defs/operationReport"
+      }
     },
     "currencies": {
       "type": "array",
-      "items": { "$ref": "#/$defs/currencySummary" }
+      "items": {
+        "$ref": "#/$defs/currencySummary"
+      }
     },
     "cost_categories": {
       "type": "array",
-      "items": { "$ref": "#/$defs/costCategorySummary" }
+      "items": {
+        "$ref": "#/$defs/costCategorySummary"
+      }
     }
   },
   "$defs": {
     "attribution": {
       "type": "object",
-      "required": ["event_id", "kind", "source_amount_minor", "attributed_amount_minor", "pool_id", "description", "cost_category"],
+      "required": [
+        "event_id",
+        "kind",
+        "source_amount_minor",
+        "attributed_amount_minor",
+        "pool_id",
+        "description",
+        "cost_category"
+      ],
       "properties": {
-        "event_id": { "type": "string" },
-        "kind": { "type": "string", "enum": ["revenue", "cost"] },
-        "source_amount_minor": { "type": "integer", "minimum": 1 },
-        "attributed_amount_minor": { "type": "integer", "minimum": 0 },
-        "pool_id": { "type": ["string", "null"] },
-        "description": { "type": ["string", "null"] },
+        "event_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "revenue",
+            "cost"
+          ]
+        },
+        "source_amount_minor": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "attributed_amount_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pool_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "cost_category": {
-          "type": ["string", "null"],
-          "enum": ["exchange_fee", "network_fee", "slippage", "execution_cost", "other", null]
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "exchange_fee",
+            "network_fee",
+            "slippage",
+            "execution_cost",
+            "other",
+            null
+          ]
         }
-      }
+      },
+      "additionalProperties": false
     },
     "operationReport": {
       "type": "object",
-      "required": ["operation_id", "currency", "revenue_minor", "direct_cost_minor", "allocated_cost_minor", "total_cost_minor", "net_minor", "net_margin_bps", "cost_to_revenue_bps", "attributions"],
+      "required": [
+        "operation_id",
+        "currency",
+        "revenue_minor",
+        "direct_cost_minor",
+        "allocated_cost_minor",
+        "total_cost_minor",
+        "net_minor",
+        "net_margin_bps",
+        "cost_to_revenue_bps",
+        "attributions"
+      ],
       "properties": {
-        "operation_id": { "type": "string" },
-        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
-        "revenue_minor": { "type": "integer", "minimum": 0 },
-        "direct_cost_minor": { "type": "integer", "minimum": 0 },
-        "allocated_cost_minor": { "type": "integer", "minimum": 0 },
-        "total_cost_minor": { "type": "integer", "minimum": 0 },
-        "net_minor": { "type": "integer" },
-        "net_margin_bps": { "type": ["integer", "null"] },
-        "cost_to_revenue_bps": { "type": ["integer", "null"] },
+        "operation_id": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "revenue_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "direct_cost_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "allocated_cost_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_cost_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "net_minor": {
+          "type": "integer"
+        },
+        "net_margin_bps": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cost_to_revenue_bps": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "attributions": {
           "type": "array",
-          "items": { "$ref": "#/$defs/attribution" }
+          "items": {
+            "$ref": "#/$defs/attribution"
+          }
         }
-      }
+      },
+      "additionalProperties": false
     },
     "costCategorySummary": {
       "type": "object",
-      "required": ["currency", "category", "attributed_cost_minor", "event_count", "operation_count"],
+      "required": [
+        "currency",
+        "category",
+        "attributed_cost_minor",
+        "event_count",
+        "operation_count"
+      ],
       "properties": {
-        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
-        "category": { "type": "string", "enum": ["exchange_fee", "network_fee", "slippage", "execution_cost", "other"] },
-        "attributed_cost_minor": { "type": "integer", "minimum": 0 },
-        "event_count": { "type": "integer", "minimum": 0 },
-        "operation_count": { "type": "integer", "minimum": 0 }
-      }
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "exchange_fee",
+            "network_fee",
+            "slippage",
+            "execution_cost",
+            "other"
+          ]
+        },
+        "attributed_cost_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "event_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "operation_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
     },
     "currencySummary": {
       "type": "object",
-      "required": ["currency", "operation_count", "revenue_minor", "direct_cost_minor", "allocated_cost_minor", "total_cost_minor", "net_minor", "net_margin_bps", "cost_to_revenue_bps"],
+      "required": [
+        "currency",
+        "operation_count",
+        "revenue_minor",
+        "direct_cost_minor",
+        "allocated_cost_minor",
+        "total_cost_minor",
+        "net_minor",
+        "net_margin_bps",
+        "cost_to_revenue_bps"
+      ],
       "properties": {
-        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
-        "operation_count": { "type": "integer", "minimum": 0 },
-        "revenue_minor": { "type": "integer", "minimum": 0 },
-        "direct_cost_minor": { "type": "integer", "minimum": 0 },
-        "allocated_cost_minor": { "type": "integer", "minimum": 0 },
-        "total_cost_minor": { "type": "integer", "minimum": 0 },
-        "net_minor": { "type": "integer" },
-        "net_margin_bps": { "type": ["integer", "null"] },
-        "cost_to_revenue_bps": { "type": ["integer", "null"] }
-      }
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "operation_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "revenue_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "direct_cost_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "allocated_cost_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_cost_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "net_minor": {
+          "type": "integer"
+        },
+        "net_margin_bps": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cost_to_revenue_bps": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
     }
-  }
+  },
+  "additionalProperties": false
 }
