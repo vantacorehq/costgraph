@@ -1,0 +1,5 @@
+id,kind,amount_minor,currency,operation_id,pool_id,description,cost_category
+trade-001-revenue,revenue,250000,USD,trade-001,,Realized trade proceeds,
+trade-001-fee,cost,750,USD,trade-001,,Exchange execution fee,exchange_fee
+trade-002-revenue,revenue,180000,USD,trade-002,,Realized trade proceeds,
+shared-gas-cost,cost,1200,USD,,daily-operations,Shared network expense,network_fee
