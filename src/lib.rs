@@ -281,7 +281,9 @@ pub fn analyze(input: &AnalysisInput) -> Result<AnalysisReport, CostGraphError> 
                         cost_category: event.cost_category,
                     });
             }
-            (None, Some(pool_id)) if !pool_id.trim().is_empty() && event.kind == EventKind::Cost => {
+            (None, Some(pool_id))
+                if !pool_id.trim().is_empty() && event.kind == EventKind::Cost =>
+            {
                 shared_events
                     .entry(pool_id.clone())
                     .or_default()
