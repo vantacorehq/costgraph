@@ -15,11 +15,11 @@
       "type": "object",
       "required": ["rate_id", "from_currency", "to_currency", "numerator", "denominator"],
       "properties": {
-        "rate_id": { "type": "string", "minLength": 1 },
+        "rate_id": { "type": "string", "minLength": 1, "pattern": "\\S" },
         "from_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
         "to_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
-        "numerator": { "type": "integer", "minimum": 1 },
-        "denominator": { "type": "integer", "minimum": 1 }
+        "numerator": { "type": "integer", "minimum": 1, "maximum": 18446744073709551615 },
+        "denominator": { "type": "integer", "minimum": 1, "maximum": 18446744073709551615 }
       },
       "additionalProperties": false
     }
