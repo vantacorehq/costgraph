@@ -595,7 +595,6 @@ fn analyze_command_rejects_unknown_fields_in_fx_conversion_envelope() {
     fs::remove_dir_all(dir).unwrap();
 }
 
-
 #[test]
 fn reconcile_command_counts_changed_ids_as_matched() {
     let dir = fixture_dir();
