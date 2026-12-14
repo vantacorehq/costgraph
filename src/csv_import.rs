@@ -251,6 +251,17 @@ mod tests {
     }
 
     #[test]
+    fn imports_shared_costs_with_explicit_allocation_rules() {
+        let events = "id,kind,amount_minor,currency,pool_id,cost_category\ngas,cost,101,USD,network,network_fee\n";
+        let allocations = "pool_id,operation_id,weight\nnetwork,op-a,1\nnetwork,op-b,1\n";
+        let input =
+            read_csv_with_allocations(events.as_bytes(), allocations.as_bytes()).unwrap();
+        let report = analyze(&input).unwrap();
+        assert_eq!(report.cost_categories[0].attributed_cost_minor, 101);
+        assert_eq!(report.cost_categories[0].operation_count, 2);
+    }
+
+    #[test]
     fn rejects_decimal_amounts_instead_of_rounding() {
         let csv = "id,kind,amount_minor,currency,operation_id\nfee,cost,1.25,USD,op\n";
         let error = read_csv(csv.as_bytes()).unwrap_err();
