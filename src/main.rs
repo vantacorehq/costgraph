@@ -81,7 +81,7 @@ fn write_json<T: serde::Serialize>(
             {
                 let mut writer = BufWriter::new(temporary.as_file_mut());
                 serde_json::to_writer_pretty(&mut writer, value)?;
-                writer.write_all(b"\\n")?;
+                writer.write_all(b"\n")?;
                 writer.flush()?;
             }
             temporary.as_file().sync_all()?;
