@@ -84,7 +84,11 @@ pub fn fills_to_input(fills: &[TradeFill]) -> Result<AnalysisInput, FillImportEr
         if !valid_currency(&fill.currency) {
             return Err(FillImportError::InvalidCurrency(fill.id.clone()));
         }
-        if fill.order_id.as_ref().is_some_and(|id| id.trim().is_empty()) {
+        if fill
+            .order_id
+            .as_ref()
+            .is_some_and(|id| id.trim().is_empty())
+        {
             return Err(FillImportError::EmptyOrderId(fill.id.clone()));
         }
         if fill.fee_minor.is_none() && fill.fee_currency.is_some() {
