@@ -14,7 +14,8 @@ COSTGRAPH turns financial and operational events into explainable operation-leve
 - Rejects duplicate event IDs, ambiguous targets, invalid currencies, missing rules, and arithmetic overflow.
 - Produces stable, sorted JSON reports.
 - Reconciles two valid ledgers by stable event ID, identifying missing, unexpected, and changed source events.
-- Classifies expenses as exchange fees, network fees, slippage, execution costs, or other, with per-currency attributed-cost rollups.\n- Converts normalized buy/sell execution fills and their fees into stable, auditable ledger events.
+- Classifies expenses as exchange fees, network fees, slippage, execution costs, or other, with per-currency attributed-cost rollups.
+- Converts normalized buy/sell execution fills and their fees into stable, auditable ledger events.
 
 ## Quick start
 
@@ -40,7 +41,7 @@ cargo run --release -- analyze examples/ledger.json --output report.json
 
 Import normalized execution fills into the event ledger:
 ```sh
-cargo run --release -- import-fills fills.json --output fills-ledger.json
+cargo run --release -- import-fills examples/fills.json --output fills-ledger.json
 cargo run --release -- analyze fills-ledger.json
 ```
 
