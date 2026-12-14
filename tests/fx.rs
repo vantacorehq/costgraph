@@ -1,0 +1,171 @@
+use costgraph::{
+    analyze, convert_input_to_currency, AllocationRule, AllocationWeight, AnalysisInput,
+    Event, EventKind, FxConversionError, FxRate,
+};
+
+fn event(id: &str, kind: EventKind, amount_minor: i64, currency: &str, operation: Option<&str>, pool: Option<&str>) -> Event {
+    Event {
+        id: id.into(),
+        kind,
+        amount_minor,
+        currency: currency.into(),
+        operation_id: operation.map(str::to_owned),
+        pool_id: pool.map(str::to_owned),
+        description: Some("source record".into()),
+        cost_category: None,
+    }
+}
+
+fn rate(id: &str, from: &str, to: &str, numerator: u64, denominator: u64) -> FxRate {
+    FxRate {
+        rate_id: id.into(),
+        from_currency: from.into(),
+        to_currency: to.into(),
+        numerator,
+        denominator,
+    }
+}
+
+#[test]
+fn converts_multiple_currencies_with_exact_rational_rounding_and_provenance() {
+    let input = AnalysisInput {
+        events: vec![
+            event("usd-revenue", EventKind::Revenue, 10_000, "USD", Some("op"), None),
+            event("eur-cost", EventKind::Cost, 101, "EUR", Some("op"), None),
+            event("gbp-cost", EventKind::Cost, 50, "GBP", Some("op"), None),
+        ],
+        allocations: vec![],
+    };
+    let result = convert_input_to_currency(
+        &input,
+        "USD",
+        &[rate("eur-usd", "EUR", "USD", 3, 2), rate("gbp-usd", "GBP", "USD", 2, 1)],
+    )
+    .unwrap();
+
+    assert_eq!(result.reporting_currency, "USD");
+    assert_eq!(result.input.events[0].amount_minor, 10_000);
+    assert_eq!(result.input.events[0].currency, "USD");
+    assert_eq!(result.input.events[1].amount_minor, 152);
+    assert_eq!(result.input.events[2].amount_minor, 100);
+    assert_eq!(result.conversions.len(), 2);
+    assert_eq!(result.conversions[0].event_id, "eur-cost");
+    assert_eq!(result.conversions[0].source_amount_minor, 101);
+    assert_eq!(result.conversions[0].converted_amount_minor, 152);
+    assert_eq!(result.conversions[0].rate_id, "eur-usd");
+    assert_eq!(result.conversions[1].event_id, "gbp-cost");
+    assert_eq!(input.events[1].currency, "EUR");
+    assert_eq!(input.events[1].amount_minor, 101);
+
+    let report = analyze(&result.input).unwrap();
+    assert_eq!(report.currencies.len(), 1);
+    assert_eq!(report.currencies[0].currency, "USD");
+    assert_eq!(report.currencies[0].revenue_minor, 10_000);
+    assert_eq!(report.currencies[0].total_cost_minor, 252);
+    assert_eq!(report.currencies[0].net_minor, 9_748);
+}
+
+#[test]
+fn converts_shared_cost_before_exact_allocation() {
+    let input = AnalysisInput {
+        events: vec![
+            event("shared-eur", EventKind::Cost, 101, "EUR", None, Some("infra")),
+        ],
+        allocations: vec![AllocationRule {
+            pool_id: "infra".into(),
+            weights: vec![
+                AllocationWeight { operation_id: "A".into(), weight: 1 },
+                AllocationWeight { operation_id: "B".into(), weight: 1 },
+            ],
+        }],
+    };
+    let converted = convert_input_to_currency(&input, "USD", &[rate("eur-usd", "EUR", "USD", 3, 2)]).unwrap();
+    let report = analyze(&converted.input).unwrap();
+    let allocated: i64 = report.operations.iter().map(|op| op.allocated_cost_minor).sum();
+    assert_eq!(allocated, 152);
+}
+
+#[test]
+fn rejects_missing_rates_and_unused_rates() {
+    let input = AnalysisInput {
+        events: vec![event("eur", EventKind::Revenue, 100, "EUR", Some("A"), None)],
+        allocations: vec![],
+    };
+    assert_eq!(
+        convert_input_to_currency(&input, "USD", &[]).unwrap_err(),
+        FxConversionError::MissingRate("EUR".into())
+    );
+    assert_eq!(
+        convert_input_to_currency(&input, "USD", &[rate("unused", "GBP", "USD", 1, 1)]).unwrap_err(),
+        FxConversionError::MissingRate("EUR".into())
+    );
+    let usd_only = AnalysisInput {
+        events: vec![event("usd", EventKind::Revenue, 100, "USD", Some("A"), None)],
+        allocations: vec![],
+    };
+    assert_eq!(
+        convert_input_to_currency(&usd_only, "USD", &[rate("unused", "EUR", "USD", 1, 1)]).unwrap_err(),
+        FxConversionError::UnusedRate("unused".into())
+    );
+}
+
+#[test]
+fn rejects_duplicate_rates_and_non_direct_targets() {
+    let input = AnalysisInput {
+        events: vec![event("eur", EventKind::Revenue, 100, "EUR", Some("A"), None)],
+        allocations: vec![],
+    };
+    assert_eq!(
+        convert_input_to_currency(
+            &input,
+            "USD",
+            &[rate("one", "EUR", "USD", 1, 1), rate("two", "EUR", "USD", 2, 1)],
+        ).unwrap_err(),
+        FxConversionError::DuplicateSourceCurrency("EUR".into())
+    );
+    assert_eq!(
+        convert_input_to_currency(&input, "USD", &[rate("eur-gbp", "EUR", "GBP", 1, 1)]).unwrap_err(),
+        FxConversionError::WrongRateTarget("eur-gbp".into())
+    );
+}
+
+#[test]
+fn rejects_zero_rounding_and_overflow() {
+    let small = AnalysisInput {
+        events: vec![event("tiny", EventKind::Cost, 1, "EUR", Some("A"), None)],
+        allocations: vec![],
+    };
+    assert_eq!(
+        convert_input_to_currency(&small, "USD", &[rate("tiny-rate", "EUR", "USD", 1, 10)]).unwrap_err(),
+        FxConversionError::RoundsToZero("tiny".into())
+    );
+
+    let large = AnalysisInput {
+        events: vec![event("large", EventKind::Revenue, i64::MAX, "EUR", Some("A"), None)],
+        allocations: vec![],
+    };
+    assert_eq!(
+        convert_input_to_currency(&large, "USD", &[rate("large-rate", "EUR", "USD", u64::MAX, 1)]).unwrap_err(),
+        FxConversionError::AmountOverflow("large".into())
+    );
+}
+
+#[test]
+fn rejects_invalid_currency_rate_id_and_zero_ratio() {
+    let input = AnalysisInput {
+        events: vec![event("eur", EventKind::Revenue, 100, "EUR", Some("A"), None)],
+        allocations: vec![],
+    };
+    assert_eq!(
+        convert_input_to_currency(&input, "usd", &[rate("eur-usd", "EUR", "USD", 1, 1)]).unwrap_err(),
+        FxConversionError::InvalidReportingCurrency
+    );
+    assert_eq!(
+        convert_input_to_currency(&input, "USD", &[rate("", "EUR", "USD", 1, 1)]).unwrap_err(),
+        FxConversionError::EmptyRateId
+    );
+    assert_eq!(
+        convert_input_to_currency(&input, "USD", &[rate("zero", "EUR", "USD", 0, 1)]).unwrap_err(),
+        FxConversionError::NonPositiveRate("zero".into())
+    );
+}
