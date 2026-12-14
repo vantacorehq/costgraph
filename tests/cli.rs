@@ -243,7 +243,6 @@ fn import_csv_command_accepts_shared_allocation_rules() {
     fs::remove_dir_all(dir).unwrap();
 }
 
-
 #[test]
 fn convert_fx_command_emits_normalized_ledger_and_provenance() {
     let dir = fixture_dir();
