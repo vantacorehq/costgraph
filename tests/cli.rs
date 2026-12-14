@@ -430,3 +430,96 @@ fn import_fills_command_rejects_duplicate_execution_ids() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+
+#[test]
+fn import_fills_command_orders_events_by_fill_id() {
+    let dir = fixture_dir();
+    let input = dir.join("fills.json");
+    fs::write(
+        &input,
+        r#"{"fills":[
+            {"id":"z-fill","operation_id":"op","side":"sell","notional_minor":200,"currency":"USD"},
+            {"id":"a-fill","operation_id":"op","side":"buy","notional_minor":100,"currency":"USD"}
+        ]}"#,
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("import-fills")
+        .arg(&input)
+        .output()
+        .unwrap();
+
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let ledger: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(ledger["events"][0]["id"], "fill:a-fill:notional");
+    assert_eq!(ledger["events"][1]["id"], "fill:z-fill:notional");
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn import_fills_command_rejects_unknown_fill_fields() {
+    let dir = fixture_dir();
+    let input = dir.join("fills.json");
+    fs::write(
+        &input,
+        r#"{"fills":[{
+            "id":"fill-1",
+            "operation_id":"op",
+            "side":"buy",
+            "notional_minor":100,
+            "currency":"USD",
+            "net_profit":999
+        }]}"#,
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("import-fills")
+        .arg(&input)
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unknown field"));
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn import_fills_command_preserves_existing_output_on_invalid_input() {
+    let dir = fixture_dir();
+    let input = dir.join("fills.json");
+    let output_path = dir.join("ledger.json");
+    fs::write(
+        &input,
+        r#"{"fills":[{
+            "id":"bad",
+            "operation_id":"op",
+            "side":"buy",
+            "notional_minor":0,
+            "currency":"USD"
+        }]}"#,
+    )
+    .unwrap();
+    fs::write(&output_path, "previous ledger").unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("import-fills")
+        .arg(&input)
+        .arg("--output")
+        .arg(&output_path)
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    assert_eq!(fs::read_to_string(&output_path).unwrap(), "previous ledger");
+
+    fs::remove_dir_all(dir).unwrap();
+}
