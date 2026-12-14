@@ -22,15 +22,10 @@ fn converts_buy_sell_and_fees_into_distinct_ledger_events() {
         fill("sell-1", FillSide::Sell, 10_500),
     ])
     .unwrap();
-
     assert_eq!(input.events.len(), 4);
     assert_eq!(input.events[0].kind, EventKind::Cost);
-    assert_eq!(
-        input.events[1].cost_category,
-        Some(CostCategory::ExchangeFee)
-    );
+    assert_eq!(input.events[1].cost_category, Some(CostCategory::ExchangeFee));
     assert_eq!(input.events[2].kind, EventKind::Revenue);
-
     let report = analyze(&input).unwrap();
     assert_eq!(report.operations[0].revenue_minor, 10_500);
     assert_eq!(report.operations[0].direct_cost_minor, 10_024);
@@ -41,7 +36,6 @@ fn converts_buy_sell_and_fees_into_distinct_ledger_events() {
 fn fee_can_be_denominated_in_a_separate_currency() {
     let mut trade = fill("buy", FillSide::Buy, 10_000);
     trade.fee_currency = Some("EUR".into());
-
     let input = fills_to_input(&[trade]).unwrap();
     assert_eq!(input.events[1].currency, "EUR");
 }
@@ -53,13 +47,21 @@ fn fee_defaults_to_fill_currency() {
 }
 
 #[test]
+fn zero_fee_is_valid_and_does_not_create_a_cost_event() {
+    let mut trade = fill("zero-fee", FillSide::Buy, 100);
+    trade.fee_minor = Some(0);
+    let input = fills_to_input(&[trade]).unwrap();
+    assert_eq!(input.events.len(), 1);
+    assert_eq!(input.events[0].amount_minor, 100);
+}
+
+#[test]
 fn rejects_duplicate_fill_ids() {
     let error = fills_to_input(&[
         fill("same", FillSide::Buy, 100),
         fill("same", FillSide::Sell, 100),
     ])
     .unwrap_err();
-
     assert_eq!(error, FillImportError::DuplicateFillId("same".into()));
 }
 
@@ -86,18 +88,17 @@ fn rejects_invalid_amounts_currencies_and_fee_pairing() {
         FillImportError::FeeCurrencyWithoutFee("fee-currency".into())
     );
 
-    let mut invalid = fill("fee", FillSide::Buy, 100);
-    invalid.fee_minor = Some(0);
+    let mut invalid = fill("negative-fee", FillSide::Buy, 100);
+    invalid.fee_minor = Some(-1);
     assert_eq!(
         fills_to_input(&[invalid]).unwrap_err(),
-        FillImportError::NonPositiveFee("fee".into())
+        FillImportError::NegativeFee("negative-fee".into())
     );
 }
 
 #[test]
 fn generated_event_ids_are_stable_and_fill_specific() {
     let input = fills_to_input(&[fill("execution-42", FillSide::Sell, 900)]).unwrap();
-
     assert_eq!(input.events[0].id, "fill:execution-42:notional");
     assert_eq!(input.events[1].id, "fill:execution-42:fee");
 }
