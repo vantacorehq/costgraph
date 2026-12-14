@@ -465,6 +465,28 @@ pub struct ReconciliationReport {
     pub missing_events: Vec<MissingEvent>,
     pub unexpected_events: Vec<UnexpectedEvent>,
     pub changed_events: Vec<ChangedEvent>,
+    pub currency_impacts: Vec<CurrencyImpact>,
+}
+
+/// Source-ledger economic totals for one currency on both sides of a reconciliation.
+/// Shared costs are counted once at source; allocation rules are not part of this comparison.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CurrencyImpact {
+    pub currency: String,
+    pub expected_revenue_minor: i64,
+    pub expected_cost_minor: i64,
+    pub expected_net_minor: i64,
+    pub actual_revenue_minor: i64,
+    pub actual_cost_minor: i64,
+    pub actual_net_minor: i64,
+    /// Actual net minus expected net. Positive means the actual ledger improved.
+    pub net_delta_minor: i64,
+}
+
+#[derive(Debug, Default)]
+struct LedgerCurrencyTotals {
+    revenue: i64,
+    cost: i64,
 }
 
 /// Compare source events by stable event ID. Both inputs are fully validated
@@ -517,13 +539,70 @@ pub fn reconcile_events(
         }
     }
 
+    let expected_totals = ledger_currency_totals(expected)?;
+    let actual_totals = ledger_currency_totals(actual)?;
+    let currencies: BTreeSet<String> = expected_totals
+        .keys()
+        .chain(actual_totals.keys())
+        .cloned()
+        .collect();
+    let mut currency_impacts = Vec::with_capacity(currencies.len());
+
+    for currency in currencies {
+        let expected = expected_totals.get(&currency).cloned().unwrap_or_default();
+        let actual = actual_totals.get(&currency).cloned().unwrap_or_default();
+        let expected_net = expected
+            .revenue
+            .checked_sub(expected.cost)
+            .ok_or(CostGraphError::Overflow("expected reconciliation net"))?;
+        let actual_net = actual
+            .revenue
+            .checked_sub(actual.cost)
+            .ok_or(CostGraphError::Overflow("actual reconciliation net"))?;
+        let net_delta = actual_net
+            .checked_sub(expected_net)
+            .ok_or(CostGraphError::Overflow("reconciliation net delta"))?;
+
+        currency_impacts.push(CurrencyImpact {
+            currency,
+            expected_revenue_minor: expected.revenue,
+            expected_cost_minor: expected.cost,
+            expected_net_minor: expected_net,
+            actual_revenue_minor: actual.revenue,
+            actual_cost_minor: actual.cost,
+            actual_net_minor: actual_net,
+            net_delta_minor: net_delta,
+        });
+    }
+
     Ok(ReconciliationReport {
         schema_version: 1,
         matched_event_count,
         missing_events,
         unexpected_events,
         changed_events,
+        currency_impacts,
     })
+}
+
+fn ledger_currency_totals(
+    input: &AnalysisInput,
+) -> Result<BTreeMap<String, LedgerCurrencyTotals>, CostGraphError> {
+    let mut totals = BTreeMap::<String, LedgerCurrencyTotals>::new();
+
+    for event in &input.events {
+        let entry = totals.entry(event.currency.clone()).or_default();
+        match event.kind {
+            EventKind::Revenue => {
+                entry.revenue = checked_add(entry.revenue, event.amount_minor, "ledger revenue")?;
+            }
+            EventKind::Cost => {
+                entry.cost = checked_add(entry.cost, event.amount_minor, "ledger cost")?;
+            }
+        }
+    }
+
+    Ok(totals)
 }
 
 /// Calculate a ratio in basis points using a wide intermediate. A zero
