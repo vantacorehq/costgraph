@@ -24,7 +24,10 @@ fn converts_buy_sell_and_fees_into_distinct_ledger_events() {
     .unwrap();
     assert_eq!(input.events.len(), 4);
     assert_eq!(input.events[0].kind, EventKind::Cost);
-    assert_eq!(input.events[1].cost_category, Some(CostCategory::ExchangeFee));
+    assert_eq!(
+        input.events[1].cost_category,
+        Some(CostCategory::ExchangeFee)
+    );
     assert_eq!(input.events[2].kind, EventKind::Revenue);
     let report = analyze(&input).unwrap();
     assert_eq!(report.operations[0].revenue_minor, 10_500);
