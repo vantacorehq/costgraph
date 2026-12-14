@@ -135,17 +135,22 @@ fn parse_allocations<R: Read>(reader: R) -> Result<Vec<crate::AllocationRule>, C
         if pool_id.is_empty() || operation_id.is_empty() {
             return Err(CsvImportError::InvalidField {
                 row,
-                column: if pool_id.is_empty() { "pool_id" } else { "operation_id" },
+                column: if pool_id.is_empty() {
+                    "pool_id"
+                } else {
+                    "operation_id"
+                },
                 message: "value must not be empty".into(),
             });
         }
-        let weight = get("weight").parse::<u64>().map_err(|error| {
-            CsvImportError::InvalidField {
-                row,
-                column: "weight",
-                message: format!("expected a positive integer weight: {error}"),
-            }
-        })?;
+        let weight =
+            get("weight")
+                .parse::<u64>()
+                .map_err(|error| CsvImportError::InvalidField {
+                    row,
+                    column: "weight",
+                    message: format!("expected a positive integer weight: {error}"),
+                })?;
         pools
             .entry(pool_id.to_owned())
             .or_default()
@@ -194,13 +199,14 @@ fn parse_event(
         }
     };
     let amount_text = required("amount_minor")?;
-    let amount_minor = amount_text.parse::<i64>().map_err(|error| {
-        CsvImportError::InvalidField {
-            row,
-            column: "amount_minor",
-            message: format!("expected a positive integer minor-unit amount: {error}"),
-        }
-    })?;
+    let amount_minor =
+        amount_text
+            .parse::<i64>()
+            .map_err(|error| CsvImportError::InvalidField {
+                row,
+                column: "amount_minor",
+                message: format!("expected a positive integer minor-unit amount: {error}"),
+            })?;
 
     let cost_category = match field("cost_category") {
         "" => None,
@@ -245,8 +251,14 @@ mod tests {
                    rev-1,revenue,5000,USD,op-1,,,\n";
         let input = read_csv(csv.as_bytes()).unwrap();
         assert_eq!(input.events.len(), 2);
-        assert_eq!(input.events[0].description.as_deref(), Some("maker, taker fee"));
-        assert_eq!(input.events[0].cost_category, Some(CostCategory::ExchangeFee));
+        assert_eq!(
+            input.events[0].description.as_deref(),
+            Some("maker, taker fee")
+        );
+        assert_eq!(
+            input.events[0].cost_category,
+            Some(CostCategory::ExchangeFee)
+        );
         assert_eq!(input.events[1].cost_category, None);
     }
 
