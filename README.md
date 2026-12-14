@@ -50,11 +50,11 @@ The input document contains a top-level `fills` array matching [schemas/fills.sc
 Normalize a ledger into one reporting currency using an explicit rates document:
 
 ```sh
-cargo run --release -- convert-fx imported-ledger.json rates.json --reporting-currency USD --output normalized-ledger.json
+cargo run --release -- convert-fx examples/ledger.json examples/fx-rates.json --reporting-currency USD --output normalized-ledger.json
 cargo run --release -- analyze normalized-ledger.json
 ```
 
-The rates document has a top-level `rates` array matching [schemas/fx-rates.schema.json](schemas/fx-rates.schema.json). The conversion output contains the normalized ledger and event-level FX provenance. The `analyze` command accepts this conversion document directly: it analyzes the embedded normalized ledger while leaving the original conversion document and its provenance intact.
+The rates document has a top-level `rates` array matching [schemas/fx-rates.schema.json](schemas/fx-rates.schema.json). A working direct EUR-to-USD example is provided in [examples/fx-rates.json](examples/fx-rates.json). The ledger example includes both USD and EUR events, so the FX command performs an actual conversion. The conversion output contains the normalized ledger and event-level FX provenance. The `analyze` command accepts this conversion document directly: it analyzes the embedded normalized ledger while leaving the original conversion document and its provenance intact.
 
 Compare two ledger snapshots and emit a machine-readable reconciliation report:
 
