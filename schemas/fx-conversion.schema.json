@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "COSTGRAPH FX conversion result",
+  "type": "object",
+  "required": ["reporting_currency", "input", "conversions"],
+  "properties": {
+    "reporting_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "input": { "$ref": "input.schema.json" },
+    "conversions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/conversion" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "conversion": {
+      "type": "object",
+      "required": ["event_id", "rate_id", "source_currency", "target_currency", "source_amount_minor", "converted_amount_minor", "numerator", "denominator"],
+      "properties": {
+        "event_id": { "type": "string", "minLength": 1 },
+        "rate_id": { "type": "string", "minLength": 1 },
+        "source_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "target_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "source_amount_minor": { "type": "integer", "minimum": 1 },
+        "converted_amount_minor": { "type": "integer", "minimum": 1 },
+        "numerator": { "type": "integer", "minimum": 1 },
+        "denominator": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}
