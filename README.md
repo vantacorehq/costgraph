@@ -25,6 +25,13 @@ cargo test
 cargo run --release -- analyze examples/ledger.json
 ```
 
+Import a canonical CSV ledger and emit normalized JSON:
+
+```sh
+cargo run --release -- import-csv examples/ledger.csv --allocations examples/allocations.csv --output imported-ledger.json
+cargo run --release -- analyze imported-ledger.json
+```
+
 Write the report to a file:
 
 ```sh
@@ -41,7 +48,7 @@ The command exits unsuccessfully if either ledger is invalid or cannot be read. 
 
 ## Input model
 
-An input document contains `events` and optional `allocations`.
+An input document contains `events` and optional `allocations`. COSTGRAPH also provides a strict CSV adapter that converts its canonical event format into the same JSON input model. The event CSV requires `id`, `kind`, `amount_minor`, and `currency`; optional columns are `operation_id`, `pool_id`, `description`, and `cost_category`. Shared pools use a separate allocation CSV with `pool_id`, `operation_id`, and `weight` columns, supplied through `--allocations`. Unknown or duplicate headers, malformed values, non-integer amounts, and invalid ledgers are rejected with row and column context. The importer does not guess exchange-specific column meanings or round decimal values; map source exports into this explicit contract before importing. See [examples/ledger.csv](examples/ledger.csv) and [examples/allocations.csv](examples/allocations.csv).
 
 Each event has:
 - `id`: unique source-event identifier.
