@@ -34,12 +34,12 @@ jobs:
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - name: Tests
-        run: cargo test --all-targets --all-features
+        run: cargo test --locked --all-targets --all-features
       - name: Generate schema validation fixtures
         run: |
-          cargo run --quiet -- analyze examples/ledger.json --output target/ci-report.json
+          cargo run --locked --quiet -- analyze examples/ledger.json --output target/ci-report.json
           cargo run --quiet -- import-csv examples/ledger.csv --allocations examples/allocations.csv --output target/ci-csv-ledger.json
           cargo run --quiet -- import-fills examples/fills.json --output target/ci-fills-ledger.json
           cargo run --quiet -- reconcile examples/ledger.json examples/ledger.json --output target/ci-reconciliation.json
@@ -47,16 +47,13 @@ jobs:
       - name: Validate schemas and executable examples
         run: python scripts/validate_schemas.py
       - name: Release build
-        run: cargo build --release --all-targets
+        run: cargo build --locked --release --all-targets
       - name: Rust documentation
-        run: cargo doc --no-deps --all-features
+        run: cargo doc --locked --no-deps --all-features
         env:
           RUSTDOCFLAGS: -D warnings
       - name: Package validation
-        run: cargo package --all-features --no-verify
-      - name: Emit generated lockfile for repository pinning
-        if: matrix.os == 'ubuntu-latest'
-        run: python -c "from pathlib import Path; print('---CARGO_LOCK_BEGIN---'); print(Path('Cargo.lock').read_text(encoding='utf-8')); print('---CARGO_LOCK_END---')"
+        run: cargo package --locked --all-features --no-verify
 
   msrv:
     name: Minimum supported Rust version
@@ -66,4 +63,4 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.85.0
       - uses: Swatinem/rust-cache@v2
       - name: Check declared MSRV
-        run: cargo check --all-targets --all-features
+        run: cargo check --locked --all-targets --all-features
