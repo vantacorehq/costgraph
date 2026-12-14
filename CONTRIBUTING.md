@@ -2,7 +2,7 @@
 
 ## Development requirements
 
-- Rust 1.75 or newer.
+- Rust 1.85 or newer.
 - Python 3.12 for JSON Schema contract checks.
 
 ## Local verification
