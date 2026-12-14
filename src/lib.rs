@@ -483,7 +483,7 @@ pub struct CurrencyImpact {
     pub net_delta_minor: i64,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 struct LedgerCurrencyTotals {
     revenue: i64,
     cost: i64,
