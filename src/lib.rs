@@ -10,6 +10,8 @@ use thiserror::Error;
 
 mod csv_import;
 pub use csv_import::{read_csv, read_csv_with_allocations, CsvImportError};
+mod fills;
+pub use fills::{fills_to_input, FillImportError, FillSide, TradeFill};
 mod fx;
 pub use fx::{
     convert_input_to_currency, FxConversionError, FxConversionRecord, FxConversionResult, FxRate,
