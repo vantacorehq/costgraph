@@ -14,7 +14,7 @@ COSTGRAPH turns financial and operational events into explainable operation-leve
 - Rejects duplicate event IDs, ambiguous targets, invalid currencies, missing rules, and arithmetic overflow.
 - Produces stable, sorted JSON reports.
 - Reconciles two valid ledgers by stable event ID, identifying missing, unexpected, and changed source events.
-- Classifies expenses as exchange fees, network fees, slippage, execution costs, or other, with per-currency attributed-cost rollups.
+- Classifies expenses as exchange fees, network fees, slippage, execution costs, or other, with per-currency attributed-cost rollups.\n- Converts normalized buy/sell execution fills and their fees into stable, auditable ledger events.
 
 ## Quick start
 
@@ -37,6 +37,14 @@ Write the report to a file:
 ```sh
 cargo run --release -- analyze examples/ledger.json --output report.json
 ```
+
+Import normalized execution fills into the event ledger:
+```sh
+cargo run --release -- import-fills fills.json --output fills-ledger.json
+cargo run --release -- analyze fills-ledger.json
+```
+
+The input document contains a top-level `fills` array matching [schemas/fills.schema.json](schemas/fills.schema.json). Each fill requires a stable execution ID, operation ID, side, notional in integer minor units, and quote currency. Buy notional becomes a cost; sell notional becomes revenue. A positive fee becomes a separate exchange-fee cost event, optionally in a different currency. If fee currency is omitted, the fill currency is used. Fill IDs generate deterministic event IDs, and order IDs are retained in attribution descriptions. The adapter expects normalized fills; it does not parse venue-specific exports, infer quantities or prices, or silently convert decimal amounts.
 
 Normalize a ledger into one reporting currency using an explicit rates document:
 
