@@ -101,7 +101,7 @@ println!("unexpected: {}", diff.unexpected_events.len());
 println!("changed: {}", diff.changed_events.len());
 ```
 
-Events are matched by stable `id`. A same-ID event with any changed field is reported as changed; IDs found on only one side are reported as missing or unexpected. Both ledgers must pass normal COSTGRAPH validation first. The comparison is event-level: allocation-rule changes are not included in this diff. The output contract is [schemas/reconciliation.schema.json](schemas/reconciliation.schema.json).
+Events are matched by stable `id`. A same-ID event with any changed field is reported as changed; IDs found on only one side are reported as missing or unexpected. Both ledgers must pass normal COSTGRAPH validation first. The comparison is event-level: allocation-rule changes are not included in this diff. The report also includes a per-currency economic impact summary: expected and actual revenue, source costs, net result, and the net delta (actual minus expected). Shared-pool costs are counted once at source in this comparison; allocation rules are intentionally excluded from the event-level diff. Currencies are never combined. The output contract is [schemas/reconciliation.schema.json](schemas/reconciliation.schema.json).
 
 ## Library usage
 
