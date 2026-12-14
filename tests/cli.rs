@@ -242,3 +242,76 @@ fn import_csv_command_accepts_shared_allocation_rules() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+
+#[test]
+fn convert_fx_command_emits_normalized_ledger_and_provenance() {
+    let dir = fixture_dir();
+    let input = dir.join("ledger.json");
+    let rates = dir.join("rates.json");
+    fs::write(
+        &input,
+        r#"{"events":[
+            {"id":"revenue-eur","kind":"revenue","amount_minor":101,"currency":"EUR","operation_id":"op-1"},
+            {"id":"fee-usd","kind":"cost","amount_minor":20,"currency":"USD","operation_id":"op-1"}
+        ]}"#,
+    )
+    .unwrap();
+    fs::write(
+        &rates,
+        r#"{"rates":[{"rate_id":"eur-usd-close","from_currency":"EUR","to_currency":"USD","numerator":3,"denominator":2}]}"#,
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("convert-fx")
+        .arg(&input)
+        .arg(&rates)
+        .arg("--reporting-currency")
+        .arg("USD")
+        .output()
+        .unwrap();
+
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["reporting_currency"], "USD");
+    assert_eq!(result["input"]["events"][0]["amount_minor"], 152);
+    assert_eq!(result["input"]["events"][0]["currency"], "USD");
+    assert_eq!(result["input"]["events"][1]["amount_minor"], 20);
+    assert_eq!(result["conversions"][0]["rate_id"], "eur-usd-close");
+    assert_eq!(result["conversions"][0]["source_amount_minor"], 101);
+    assert_eq!(result["conversions"][0]["converted_amount_minor"], 152);
+
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn convert_fx_command_rejects_missing_currency_rates() {
+    let dir = fixture_dir();
+    let input = dir.join("ledger.json");
+    let rates = dir.join("rates.json");
+    fs::write(
+        &input,
+        r#"{"events":[{"id":"revenue-eur","kind":"revenue","amount_minor":101,"currency":"EUR","operation_id":"op-1"}]}"#,
+    )
+    .unwrap();
+    fs::write(&rates, r#"{"rates":[]}"#).unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_costgraph"))
+        .arg("convert-fx")
+        .arg(&input)
+        .arg(&rates)
+        .arg("--reporting-currency")
+        .arg("USD")
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("missing direct FX rate from EUR"));
+
+    fs::remove_dir_all(dir).unwrap();
+}
