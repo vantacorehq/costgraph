@@ -6,7 +6,7 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use costgraph::{analyze, reconcile_events, AnalysisInput};
+use costgraph::{analyze, read_csv, reconcile_events, AnalysisInput};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -29,7 +29,7 @@ enum Command {
         #[arg(short, long)]
         output: Option<PathBuf>,
     },
-    /// Reconcile two ledger snapshots by stable source-event ID.
+    /// Import a canonical COSTGRAPH CSV ledger and emit normalized JSON.\n    ImportCsv {\n        /// Input CSV file.\n        input: PathBuf,\n        /// Output JSON file. Writes to stdout when omitted.\n        #[arg(short, long)]\n        output: Option<PathBuf>,\n    },\n    /// Reconcile two ledger snapshots by stable source-event ID.
     Reconcile {
         /// Expected or baseline ledger JSON file.
         expected: PathBuf,
