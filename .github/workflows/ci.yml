@@ -54,6 +54,9 @@ jobs:
           RUSTDOCFLAGS: -D warnings
       - name: Package validation
         run: cargo package --all-features --no-verify
+      - name: Emit generated lockfile for repository pinning
+        if: matrix.os == 'ubuntu-latest'
+        run: python -c "from pathlib import Path; print('---CARGO_LOCK_BEGIN---'); print(Path('Cargo.lock').read_text(encoding='utf-8')); print('---CARGO_LOCK_END---')"
 
   msrv:
     name: Minimum supported Rust version
