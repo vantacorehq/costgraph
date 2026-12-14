@@ -66,6 +66,11 @@ fn parse_events<R: Read>(reader: R) -> Result<Vec<Event>, CsvImportError> {
     let headers = csv.headers()?.clone();
     let mut indexes = std::collections::BTreeMap::new();
     for (index, header) in headers.iter().enumerate() {
+        let header = if index == 0 {
+            header.strip_prefix('\u{feff}').unwrap_or(header)
+        } else {
+            header
+        };
         if !matches!(
             header,
             "id" | "kind"
@@ -78,7 +83,7 @@ fn parse_events<R: Read>(reader: R) -> Result<Vec<Event>, CsvImportError> {
         ) {
             return Err(CsvImportError::UnknownColumn(header.to_owned()));
         }
-        if indexes.insert(header, index).is_some() {
+        if indexes.insert(header.to_owned(), index).is_some() {
             return Err(CsvImportError::DuplicateColumn(header.to_owned()));
         }
     }
@@ -106,10 +111,15 @@ fn parse_allocations<R: Read>(reader: R) -> Result<Vec<crate::AllocationRule>, C
     let expected = ["pool_id", "operation_id", "weight"];
     let mut indexes = std::collections::BTreeMap::new();
     for (index, header) in headers.iter().enumerate() {
+        let header = if index == 0 {
+            header.strip_prefix('\u{feff}').unwrap_or(header)
+        } else {
+            header
+        };
         if !expected.contains(&header) {
             return Err(CsvImportError::UnknownColumn(header.to_owned()));
         }
-        if indexes.insert(header, index).is_some() {
+        if indexes.insert(header.to_owned(), index).is_some() {
             return Err(CsvImportError::DuplicateColumn(header.to_owned()));
         }
     }
@@ -167,7 +177,7 @@ fn parse_allocations<R: Read>(reader: R) -> Result<Vec<crate::AllocationRule>, C
 
 fn parse_event(
     record: &StringRecord,
-    indexes: &std::collections::BTreeMap<&str, usize>,
+    indexes: &std::collections::BTreeMap<String, usize>,
     row: usize,
 ) -> Result<Event, CsvImportError> {
     let field = |name: &'static str| -> &str {
@@ -270,6 +280,22 @@ mod tests {
         let report = analyze(&input).unwrap();
         assert_eq!(report.cost_categories[0].attributed_cost_minor, 101);
         assert_eq!(report.cost_categories[0].operation_count, 2);
+    }
+
+    #[test]
+    fn accepts_utf8_bom_in_event_and_allocation_headers() {
+        let events = "\u{feff}id,kind,amount_minor,currency,pool_id\ngas,cost,101,USD,network\n";
+        let allocations =
+            "\u{feff}pool_id,operation_id,weight\nnetwork,op-a,1\nnetwork,op-b,1\n";
+        let input =
+            read_csv_with_allocations(events.as_bytes(), allocations.as_bytes()).unwrap();
+        let report = analyze(&input).unwrap();
+        assert_eq!(report.operations.len(), 2);
+        assert_eq!(
+            report.operations[0].allocated_cost_minor
+                + report.operations[1].allocated_cost_minor,
+            101
+        );
     }
 
     #[test]
