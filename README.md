@@ -45,7 +45,7 @@ cargo run --release -- convert-fx imported-ledger.json rates.json --reporting-cu
 cargo run --release -- analyze normalized-ledger.json
 ```
 
-The rates document has a top-level `rates` array matching [schemas/fx-rates.schema.json](schemas/fx-rates.schema.json). The conversion output contains the normalized ledger and event-level FX provenance.
+The rates document has a top-level `rates` array matching [schemas/fx-rates.schema.json](schemas/fx-rates.schema.json). The conversion output contains the normalized ledger and event-level FX provenance. The `analyze` command accepts this conversion document directly: it analyzes the embedded normalized ledger while leaving the original conversion document and its provenance intact.
 
 Compare two ledger snapshots and emit a machine-readable reconciliation report:
 
@@ -131,7 +131,8 @@ let converted = convert_input_to_currency(
     }],
 )?;
 let report = analyze(&converted.input)?;
-println!("{}", serde_json::to_string_pretty(&converted)?);
+println!("analysis: {}", serde_json::to_string_pretty(&report)?);
+println!("fx provenance: {}", serde_json::to_string_pretty(&converted.conversions)?);
 ```
 
 Conversion uses integer arithmetic and rounds half-way values away from zero. It rejects missing, duplicate, unused, zero, or misdirected rates; results that round a positive event to zero; overflow; and any converted ledger that fails normal validation. The source input is never mutated. Every converted event receives a provenance record containing its original amount, converted amount, source/target currencies, rate ID, and exact ratio. Shared costs are converted before allocation, so allocation conservation remains exact in the reporting currency.
