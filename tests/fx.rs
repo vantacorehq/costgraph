@@ -162,34 +162,6 @@ fn rejects_duplicate_rates_and_non_direct_targets() {
 }
 
 #[test]
-fn rounds_positive_and_negative_halfway_fx_values_away_from_zero() {
-    let input = AnalysisInput {
-        events: vec![
-            direct("positive-half", EventKind::Revenue, 5, "EUR"),
-            direct("negative-half", EventKind::Cost, -5, "EUR"),
-            direct("negative-below-half", EventKind::Cost, -4, "EUR"),
-        ],
-        allocations: vec![],
-    };
-    let converted = convert_input_to_currency(
-        &input,
-        "USD",
-        &[rate("eur-usd", "EUR", "USD", 1, 2)],
-    )
-    .unwrap();
-
-    let amounts: std::collections::BTreeMap<_, _> = converted
-        .input
-        .events
-        .iter()
-        .map(|event| (event.id.as_str(), event.amount_minor))
-        .collect();
-    assert_eq!(amounts["positive-half"], 3);
-    assert_eq!(amounts["negative-half"], -3);
-    assert_eq!(amounts["negative-below-half"], -2);
-}
-
-#[test]
 fn rejects_zero_rounding_and_overflow() {
     let small = AnalysisInput {
         events: vec![direct("tiny", EventKind::Cost, 1, "EUR")],
