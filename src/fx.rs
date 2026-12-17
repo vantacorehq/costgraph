@@ -137,8 +137,8 @@ pub fn convert_input_to_currency(
         let denominator = i128::from(rate.denominator);
         let quotient = amount / denominator;
         let remainder = amount % denominator;
-        let rounded = if remainder.abs() * 2 >= denominator {
-            quotient + amount.signum()
+        let rounded = if remainder * 2 >= denominator {
+            quotient + 1
         } else {
             quotient
         };
