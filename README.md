@@ -1,5 +1,9 @@
 # COSTGRAPH
 
+
+<p align="center">
+  <img src="docs/architecture.svg" alt="Deterministic cost attribution" width="100%">
+</p>
 [![CI](https://github.com/vantacorehq/costgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/vantacorehq/costgraph/actions/workflows/ci.yml)
 [![Rust 1.85+](https://img.shields.io/badge/rust-1.85%2B-orange.svg)](https://www.rust-lang.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
