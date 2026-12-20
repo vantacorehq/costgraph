@@ -21,7 +21,12 @@ COSTGRAPH turns financial and operational events into explainable operation-leve
 - Classifies expenses as exchange fees, network fees, slippage, execution costs, or other, with per-currency attributed-cost rollups.
 - Converts normalized buy/sell execution fills and their fees into stable, auditable ledger events.
 
-## Documentation\n\n- [Architecture and invariants](docs/architecture.md)\n- [Contributing and local verification](CONTRIBUTING.md)\n\n## Quick start
+## Documentation
+
+- [Architecture and invariants](docs/architecture.md)
+- [Contributing and local verification](CONTRIBUTING.md)
+
+## Quick start
 
 Requires Rust 1.85 or newer.
 
