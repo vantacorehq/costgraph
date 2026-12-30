@@ -35,7 +35,8 @@ COSTGRAPH turns financial and operational events into explainable operation-leve
 Requires Rust 1.85 or newer.
 
 ```sh
-cargo test
+cargo test --all-targets
+cargo bench --bench engine
 cargo run --release -- analyze examples/ledger.json
 ```
 
@@ -179,6 +180,10 @@ println!("{}", serde_json::to_string_pretty(&report)?);
 - **Currency-safe by default:** operation and consolidated totals remain separate by currency unless the caller supplies explicit direct FX rates. Every converted event retains rate-level provenance.
 - **Decision-ready ratios:** net margin and cost-to-revenue are emitted as integer basis points, with undefined ratios represented as `null` when revenue is zero.
 - **Fail closed:** invalid or incomplete attribution inputs return errors rather than silently generating a misleading report.
+
+## Performance evidence
+
+`cargo bench --bench engine` measures analysis, event reconciliation, and explicit FX normalization over a deterministic 10,000-event ledger, reporting p50/p99 latency and p50 throughput across 51 rounds. CI archives the release benchmark output from Ubuntu. The fixture is in-memory and does not include filesystem, database, exchange API, or FX-rate-provider latency.
 
 ## Scope
 
