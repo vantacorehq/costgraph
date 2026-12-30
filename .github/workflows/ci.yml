@@ -48,6 +48,16 @@ jobs:
         run: python scripts/validate_schemas.py
       - name: Release build
         run: cargo build --locked --release --all-targets
+      - name: Run attribution, reconciliation and FX benchmark
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo bench --locked --bench engine | tee costgraph-benchmark.txt
+      - name: Upload engine benchmark measurements
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: costgraph-benchmarks
+          path: costgraph-benchmark.txt
+          retention-days: 30
       - name: Rust documentation
         run: cargo doc --locked --no-deps --all-features
         env:
