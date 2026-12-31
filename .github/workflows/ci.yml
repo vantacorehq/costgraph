@@ -58,6 +58,9 @@ jobs:
           name: costgraph-benchmarks
           path: costgraph-benchmark.txt
           retention-days: 30
+      - name: Remove benchmark output before packaging
+        if: matrix.os == 'ubuntu-latest'
+        run: python -c "from pathlib import Path; Path('costgraph-benchmark.txt').unlink(missing_ok=True)"
       - name: Rust documentation
         run: cargo doc --locked --no-deps --all-features
         env:
