@@ -14,7 +14,11 @@ fn input() -> AnalysisInput {
             let currency = if index % 2 == 0 { "USD" } else { "EUR" };
             Event {
                 id: format!("event-{index:06}"),
-                kind: if index % 3 == 0 { EventKind::Revenue } else { EventKind::Cost },
+                kind: if index % 3 == 0 {
+                    EventKind::Revenue
+                } else {
+                    EventKind::Cost
+                },
                 amount_minor: 100 + (index % 9_000) as i64,
                 currency: currency.to_owned(),
                 operation_id: Some(operation),
@@ -24,7 +28,10 @@ fn input() -> AnalysisInput {
             }
         })
         .collect();
-    AnalysisInput { events, allocations: Vec::new() }
+    AnalysisInput {
+        events,
+        allocations: Vec::new(),
+    }
 }
 
 fn percentile(samples: &mut [Duration], p: usize) -> Duration {
@@ -66,7 +73,10 @@ fn main() {
     println!("costgraph benchmark: events={EVENTS} operations=1000 rounds={ROUNDS}");
     measure("analyze", || analyze(&baseline).unwrap().operations.len());
     measure("reconcile", || {
-        reconcile_events(&baseline, &changed).unwrap().changed_events.len()
+        reconcile_events(&baseline, &changed)
+            .unwrap()
+            .changed_events
+            .len()
     });
     measure("fx-normalization", || {
         convert_input_to_currency(&baseline, "USD", &rates)
